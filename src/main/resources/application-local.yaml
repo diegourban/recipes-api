@@ -1,0 +1,5 @@
+# Local development: human-readable console logs.
+logging:
+  structured:
+    format:
+      console: ""

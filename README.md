@@ -1,1 +1,111 @@
 # recipes-api
+
+A REST API for managing a shared collection of recipes: add, update, remove and fetch
+recipes, and search them by whether they are vegetarian, number of servings, included or excluded
+ingredients, and text in the instructions.
+
+> **Status:** project skeleton. The build, persistence, API contract pipeline, tests, operational
+> endpoints and container image are in place. The recipe endpoints are not implemented yet.
+
+## Prerequisites
+
+- **JDK 25** (to build and run with Gradle). The Gradle wrapper is included, so no separate Gradle
+  install is needed.
+- **Docker**, for the local database and the integration tests (Testcontainers). Docker alone is enough
+  to run the application without a JDK.
+
+## Running the application
+
+**With a JDK.** PostgreSQL is started automatically from `compose.yaml`:
+
+```shell
+./gradlew bootRun
+```
+
+**With Docker only.** This builds the image and runs it together with PostgreSQL:
+
+```shell
+docker compose --profile app up --build
+```
+
+The application listens on <http://localhost:8080>.
+
+### Configuration
+
+| Variable      | Default                                     |
+|---------------|---------------------------------------------|
+| `DB_URL`      | `jdbc:postgresql://localhost:5432/recipes`  |
+| `DB_USERNAME` | `recipes`                                   |
+| `DB_PASSWORD` | `recipes`                                   |
+
+Logs are structured JSON (ECS) by default. `bootRun` activates the `local` profile, which switches to
+plain console logs.
+
+## API documentation
+
+- Swagger UI: <http://localhost:8080/swagger-ui/index.html>
+- OpenAPI contract: <http://localhost:8080/openapi/recipes-api.yaml> (source in
+  `src/main/resources/static/openapi/recipes-api.yaml`)
+
+The API is **contract-first**: the OpenAPI document is written by hand and the Spring interfaces are
+generated from it at build time. All errors use RFC 9457 Problem Details (`application/problem+json`).
+
+## Testing
+
+```shell
+./gradlew test             # unit and architecture tests (no Docker needed)
+./gradlew integrationTest  # full application over HTTP against PostgreSQL in Testcontainers
+./gradlew build            # everything: formatting, both test suites, coverage gate
+```
+
+- **Unit tests** (`src/test`) run without Spring or Docker. They include ArchUnit rules that enforce
+  the package boundaries.
+- **Integration tests** (`src/integrationTest`) start the whole application on a random port against a
+  real PostgreSQL and verify it over HTTP and against the database.
+- **Quality gates** in `build`: google-java-format via Spotless (`./gradlew spotlessApply` fixes
+  formatting), and a JaCoCo line-coverage minimum of 80% across both suites (report in
+  `build/reports/jacoco`).
+
+CI (GitHub Actions) runs `./gradlew build` on every push and pull request. Dependabot proposes updates
+for Gradle dependencies, GitHub Actions, and the base images in the `Dockerfile` and `compose.yaml`.
+The PostgreSQL image used by the integration tests is pinned in `TestcontainersConfiguration` and is
+bumped together with `compose.yaml`.
+
+## Architecture
+
+Java 25, Spring Boot 4, Spring Data JPA, PostgreSQL, Liquibase, Gradle.
+
+```
+com.diegourban.recipes
+├── domain                    business model and rules (plain Java)
+├── application               use cases and ports
+└── adapter
+    ├── in.web                HTTP: controllers implementing the generated API, error handling
+    └── out.persistence       JPA entities, repositories, mapping to the domain
+```
+
+Dependencies point inwards. Adapters depend on the application and domain layers, never the reverse,
+and never on each other.
+
+The main decisions and the alternatives considered are recorded as Architecture Decision Records:
+
+1. [Hexagonal packages in a single module, enforced by ArchUnit](docs/adr/0001-hexagonal-packages-in-a-single-module.md)
+2. [Contract-first OpenAPI with generated interfaces](docs/adr/0002-contract-first-openapi.md)
+3. [PostgreSQL with Liquibase migrations](docs/adr/0003-postgresql-with-liquibase.md)
+4. [One shared Recipe collection, no authentication](docs/adr/0004-shared-collection-without-authentication.md)
+5. [JPA entities kept separate from the domain model](docs/adr/0005-jpa-entities-separate-from-domain.md)
+
+Domain terms are defined in the [glossary](GLOSSARY.md).
+
+## Operational endpoints
+
+| Endpoint                         | Purpose                                     |
+|----------------------------------|---------------------------------------------|
+| `/actuator/health`               | Overall health                              |
+| `/actuator/health/liveness`      | Liveness probe                              |
+| `/actuator/health/readiness`     | Readiness probe                             |
+| `/actuator/info`                 | Build details of the running version, plus git details when run from source |
+| `/actuator/prometheus`           | Metrics in Prometheus format                |
+
+No other actuator endpoints are exposed. The application shuts down gracefully, handles requests on
+virtual threads, and the container image runs as a non-root user.

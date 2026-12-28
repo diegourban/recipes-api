@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: Recipes API
+  version: 0.1.0
+  description: |
+    Manage a shared collection of Recipes: add, update, remove and fetch them, and search by
+    vegetarian, servings, included or excluded ingredients, and text in the instructions.
+
+    All errors are returned as RFC 9457 Problem Details (`application/problem+json`).
+servers:
+  - url: http://localhost:8080
+    description: Local
+paths: {}
+components:
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI reference identifying the problem type.
+          default: about:blank
+        title:
+          type: string
+          description: Short, human-readable summary of the problem type.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Human-readable explanation specific to this occurrence.
+        instance:
+          type: string
+          format: uri
+          description: URI reference identifying this occurrence.
