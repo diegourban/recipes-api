@@ -128,10 +128,8 @@ generated from it at build time. All errors use RFC 9457 Problem Details (`appli
   `build/reports/jacoco`).
 
 CI (GitHub Actions) runs `./gradlew build` and builds the container image on every push and pull
-request. Dependabot proposes updates
-for Gradle dependencies, GitHub Actions, and the base images in the `Dockerfile` and `compose.yaml`.
-The PostgreSQL image used by the integration tests is pinned in `TestcontainersConfiguration` and is
-bumped together with `compose.yaml`.
+request. The PostgreSQL image used by the integration tests is pinned in `TestcontainersConfiguration`;
+bump it together with `compose.yaml`.
 
 ## Architecture
 
@@ -175,3 +173,35 @@ exposes only the API. For example: `curl localhost:8081/actuator/health`.
 
 No other actuator endpoints are exposed. The application shuts down gracefully, handles requests on
 virtual threads, and the container image runs as a non-root user.
+
+## To-do and considerations
+
+- **Servings match exactly.** "Recipes that can serve 4 persons" is read as Recipes written for exactly
+  4 Servings, the most literal reading. A range (`minServings` / `maxServings`) would suit "can serve at
+  least 4" if that's the intent.
+- **Ingredient and instructions search match part of the text, ignoring case.** Excluding "salmon" also
+  leaves out "smoked salmon", and "oven" finds "ovenproof". There's no stemming, so "potato" finds
+  "potatoes" but "potatoes" doesn't find "potato".
+- **One shared collection, no users.** The brief says "their favourite recipes" but asks for no identity,
+  so every stored Recipe is a favourite and anyone can change any Recipe (see
+  [ADR 0004](docs/adr/0004-shared-collection-without-authentication.md)).
+- **Updates replace the whole Recipe.** `PUT` only, no `PATCH`; `If-Match` with the `ETag` guards
+  against overwriting someone else's change.
+
+Considered but not done, roughly by priority:
+
+1. **Authentication and per-user Recipes.** An OAuth2 resource server, an owner on each Recipe, and every
+   query scoped to the caller.
+2. **Reject unknown query parameters and body fields.** Today a misspelt criterion such as
+   `vegeterian=true` is ignored, so the search silently returns everything.
+3. **Request correlation.** A request id in every log line and Problem Details body, plus an access log.
+4. **Supply-chain checks.** Automated dependency updates (Dependabot or Renovate) for Gradle, GitHub
+   Actions and the container images; CI actions and base images pinned by digest; and a dependency and
+   image vulnerability scan in the pipeline.
+5. **Rate limiting and a CORS policy**, normally at the gateway in front of the service.
+6. **Richer search.** PostgreSQL full-text search for word stemming, client-chosen sorting, and cursor
+   pagination if the collection grows large.
+7. **Structured quantities.** An amount and a unit per Ingredient would allow scaling a Recipe to a
+   different number of Servings.
+8. **Housekeeping.** PostgreSQL 19 (bump `compose.yaml` and the test container together), a Gradle plugin
+   deprecation warning, and shared helpers for the integration tests.
