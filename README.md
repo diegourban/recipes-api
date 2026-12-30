@@ -91,7 +91,8 @@ curl -i localhost:8080/recipes -H 'Content-Type: application/json' -d '{
 Search criteria combine with AND. Ingredient terms match part of an Ingredient's name, ignoring
 case, so `includeIngredient=potato` finds Recipes with "Baby Potatoes" and `excludeIngredient=salmon`
 leaves out Recipes with "smoked salmon". Every included term must be present. Repeat a parameter for
-several terms; a comma is part of a term, and `%`, `_` and `\` are literal. `instructions=oven`
+several terms; a comma is part of a term, and `%`, `_` and `\` are literal. Terms of one or two
+characters work too, but can't use the search index, so they check every Ingredient name. `instructions=oven`
 works the same way on the Instructions text, matching "Preheat the OVEN" and "an ovenproof dish";
 it takes 3 to 200 characters.
 

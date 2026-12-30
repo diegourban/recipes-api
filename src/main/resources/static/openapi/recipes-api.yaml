@@ -50,7 +50,9 @@ paths:
           in: query
           description: |
             Only Recipes with an Ingredient whose name contains this term, ignoring case. Repeat it to
-            require several; every one must be present. `%`, `_` and `\` match literally.
+            require several; every one must be present. `%`, `_` and `\` match literally. Terms of one
+            or two characters work but can't use the search index, so they check every Ingredient
+            name.
           style: form
           explode: true
           schema:
@@ -65,7 +67,8 @@ paths:
           in: query
           description: |
             Only Recipes with no Ingredient whose name contains this term, ignoring case. Repeat it to
-            exclude several.
+            exclude several. Terms of one or two characters work but can't use the search index, so they check
+            every Ingredient name.
           style: form
           explode: true
           schema:
