@@ -16,7 +16,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Build, test and verify
         run: ./gradlew build
       - name: Build the container image
