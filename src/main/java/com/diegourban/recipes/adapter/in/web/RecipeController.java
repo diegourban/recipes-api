@@ -12,6 +12,7 @@ import com.diegourban.recipes.application.RecipeSearchCriteria;
 import com.diegourban.recipes.application.SearchRecipes;
 import com.diegourban.recipes.application.UpdateRecipe;
 import com.diegourban.recipes.domain.RecipeId;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,8 +42,15 @@ class RecipeController implements RecipesApi {
 
   @Override
   public ResponseEntity<RecipePageDto> searchRecipes(
-      Boolean vegetarian, Integer servings, Integer page, Integer size) {
-    var criteria = RecipeSearchCriteria.all().withVegetarian(vegetarian).withServings(servings);
+      Boolean vegetarian,
+      Integer servings,
+      List<String> includeIngredient,
+      List<String> excludeIngredient,
+      Integer page,
+      Integer size) {
+    // One constructor call, so every invalid criterion is reported together.
+    var criteria =
+        new RecipeSearchCriteria(vegetarian, servings, includeIngredient, excludeIngredient);
     var result = searchRecipes.search(criteria, new PageRequest(page, size));
     return ResponseEntity.ok(RecipeWebMapper.toDto(result));
   }

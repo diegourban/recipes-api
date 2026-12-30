@@ -9,7 +9,9 @@ import com.diegourban.recipes.domain.Violation;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class SearchRecipesTest {
@@ -105,6 +107,93 @@ class SearchRecipesTest {
   }
 
   @Test
+  void anIncludedIngredientMatchesPartOfAnIngredientNameIgnoringCase() {
+    add("Potato salad", "Baby Potatoes", "mayonnaise");
+    add("Green salad", "lettuce");
+
+    assertThat(names(RecipeSearchCriteria.all().withIncludedIngredients(List.of("potato"))))
+        .containsExactly("Potato salad");
+  }
+
+  @Test
+  void everyIncludedIngredientMustBePresent() {
+    add("Potato leek soup", "potatoes", "leek");
+    add("Mashed potatoes", "potatoes", "butter");
+
+    assertThat(names(RecipeSearchCriteria.all().withIncludedIngredients(List.of("potato", "LEEK"))))
+        .containsExactly("Potato leek soup");
+  }
+
+  @Test
+  void noExcludedIngredientMayBePresent() {
+    add("Salmon bake", "smoked salmon", "potatoes");
+    add("Vegetable bake", "courgette", "potatoes");
+
+    assertThat(names(RecipeSearchCriteria.all().withExcludedIngredients(List.of("salmon"))))
+        .containsExactly("Vegetable bake");
+  }
+
+  @Test
+  void includingAndExcludingTheSameIngredientMatchesNothing() {
+    add("Salmon bake", "salmon");
+
+    var criteria =
+        RecipeSearchCriteria.all()
+            .withIncludedIngredients(List.of("salmon"))
+            .withExcludedIngredients(List.of("salmon"));
+
+    assertThat(names(criteria)).isEmpty();
+  }
+
+  @Test
+  void ingredientCriteriaCombineWithTheOthers() {
+    add("Vegetable curry", true, 4, "potatoes");
+    add("Chicken curry", false, 4, "potatoes");
+
+    var criteria =
+        RecipeSearchCriteria.all().withVegetarian(false).withIncludedIngredients(List.of("potato"));
+
+    assertThat(names(criteria)).containsExactly("Chicken curry");
+  }
+
+  @Test
+  void ingredientTermsAreTrimmedNonBlankAndLimited() {
+    assertThat(
+            RecipeSearchCriteria.all()
+                .withIncludedIngredients(List.of(" leek "))
+                .includedIngredients())
+        .containsExactly("leek");
+
+    var tooMany = IntStream.range(0, 21).mapToObj(i -> "term" + i).toList();
+    assertThatThrownBy(() ->
+            RecipeSearchCriteria.all()
+                .withIncludedIngredients(List.of(" ", "x".repeat(101)))
+                .withExcludedIngredients(tooMany))
+        .isInstanceOf(InvalidSearchRequestException.class);
+    assertThatThrownBy(
+            () -> RecipeSearchCriteria.all().withIncludedIngredients(List.of(" ", "x".repeat(101))))
+        .isInstanceOfSatisfying(
+            InvalidSearchRequestException.class,
+            e ->
+                assertThat(e.violations())
+                    .extracting(Violation::field)
+                    .containsExactly("includeIngredient[0]", "includeIngredient[1]"));
+  }
+
+  @Test
+  void eachIngredientListHoldsAtMostTwentyTerms() {
+    var tooMany = IntStream.range(0, 21).mapToObj(i -> "term" + i).toList();
+
+    assertThatThrownBy(() -> RecipeSearchCriteria.all().withExcludedIngredients(tooMany))
+        .isInstanceOfSatisfying(
+            InvalidSearchRequestException.class,
+            e ->
+                assertThat(e.violations())
+                    .extracting(Violation::field)
+                    .containsExactly("excludeIngredient"));
+  }
+
+  @Test
   void servingsToSearchForRunFromOneToOneHundred() {
     for (var servings : List.of(0, 101)) {
       assertThatThrownBy(() -> RecipeSearchCriteria.all().withServings(servings))
@@ -136,9 +225,21 @@ class SearchRecipesTest {
   }
 
   private void add(String name, boolean vegetarian, int servings) {
+    add(name, vegetarian, servings, "flour");
+  }
+
+  private void add(String name, String... ingredients) {
+    add(name, true, 4, ingredients);
+  }
+
+  private void add(String name, boolean vegetarian, int servings, String... ingredients) {
     createRecipe.create(
         new RecipeDetails(
-            name, vegetarian, servings, List.of(new Ingredient("flour", null)), "Bake."));
+            name,
+            vegetarian,
+            servings,
+            Arrays.stream(ingredients).map(i -> new Ingredient(i, null)).toList(),
+            "Bake."));
   }
 
   private List<String> names(RecipeSearchCriteria criteria) {

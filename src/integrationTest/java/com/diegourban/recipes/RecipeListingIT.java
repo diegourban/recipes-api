@@ -28,7 +28,7 @@ class RecipeListingIT {
 
   @BeforeEach
   void startWithAnEmptyCollection() {
-    jdbc.sql("delete from recipe").update();
+    TestCollection.empty(jdbc);
   }
 
   @Test

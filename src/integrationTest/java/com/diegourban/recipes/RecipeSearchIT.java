@@ -17,7 +17,7 @@ class RecipeSearchIT {
 
   @BeforeEach
   void startWithAKnownCollection() {
-    jdbc.sql("delete from recipe").update();
+    TestCollection.empty(jdbc);
     add("Vegetable curry", true, 4);
     add("Chicken curry", false, 4);
     add("Vegetable soup", true, 2);

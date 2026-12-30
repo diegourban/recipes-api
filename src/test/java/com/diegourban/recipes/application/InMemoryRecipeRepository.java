@@ -76,7 +76,15 @@ class InMemoryRecipeRepository implements RecipeRepository {
   private static boolean matches(Recipe recipe, RecipeSearchCriteria criteria) {
     var details = recipe.details();
     return (criteria.vegetarian() == null || details.vegetarian() == criteria.vegetarian())
-        && (criteria.servings() == null || details.servings() == criteria.servings());
+        && (criteria.servings() == null || details.servings() == criteria.servings())
+        && criteria.includedIngredients().stream().allMatch(term -> hasIngredient(recipe, term))
+        && criteria.excludedIngredients().stream().noneMatch(term -> hasIngredient(recipe, term));
+  }
+
+  private static boolean hasIngredient(Recipe recipe, String term) {
+    var lowerTerm = term.toLowerCase(Locale.ROOT);
+    return recipe.details().ingredients().stream()
+        .anyMatch(i -> i.name().toLowerCase(Locale.ROOT).contains(lowerTerm));
   }
 
   @Override
