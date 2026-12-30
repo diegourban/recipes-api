@@ -18,4 +18,11 @@ public interface RecipeRepository {
   boolean existsWithName(String name);
 
   Optional<Recipe> findById(RecipeId id);
+
+  /**
+   * Removes the Recipe and its Ingredients.
+   *
+   * @return whether a Recipe with this id existed
+   */
+  boolean remove(RecipeId id);
 }

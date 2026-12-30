@@ -1,6 +1,7 @@
 package com.diegourban.recipes.config;
 
 import com.diegourban.recipes.application.CreateRecipe;
+import com.diegourban.recipes.application.DeleteRecipe;
 import com.diegourban.recipes.application.GetRecipe;
 import com.diegourban.recipes.application.RecipeRepository;
 import java.time.Clock;
@@ -24,5 +25,10 @@ class UseCaseConfiguration {
   @Bean
   GetRecipe getRecipe(RecipeRepository recipes) {
     return new GetRecipe(recipes);
+  }
+
+  @Bean
+  DeleteRecipe deleteRecipe(RecipeRepository recipes) {
+    return new DeleteRecipe(recipes);
   }
 }

@@ -38,4 +38,9 @@ class InMemoryRecipeRepository implements RecipeRepository {
   public Optional<Recipe> findById(RecipeId id) {
     return Optional.ofNullable(recipes.get(id));
   }
+
+  @Override
+  public boolean remove(RecipeId id) {
+    return recipes.remove(id) != null;
+  }
 }

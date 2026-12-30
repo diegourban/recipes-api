@@ -49,6 +49,14 @@ class JpaRecipeRepository implements RecipeRepository {
   }
 
   @Override
+  @Transactional
+  public boolean remove(RecipeId id) {
+    var entity = entities.findByPublicId(id.value());
+    entity.ifPresent(entities::delete);
+    return entity.isPresent();
+  }
+
+  @Override
   @Transactional(readOnly = true)
   public boolean existsWithName(String name) {
     return entities.isNameTaken(name);

@@ -4,6 +4,7 @@ import com.diegourban.recipes.adapter.in.web.api.RecipesApi;
 import com.diegourban.recipes.adapter.in.web.model.RecipeDto;
 import com.diegourban.recipes.adapter.in.web.model.RecipeRequestDto;
 import com.diegourban.recipes.application.CreateRecipe;
+import com.diegourban.recipes.application.DeleteRecipe;
 import com.diegourban.recipes.application.GetRecipe;
 import com.diegourban.recipes.domain.RecipeId;
 import java.util.UUID;
@@ -16,10 +17,12 @@ class RecipeController implements RecipesApi {
 
   private final CreateRecipe createRecipe;
   private final GetRecipe getRecipe;
+  private final DeleteRecipe deleteRecipe;
 
-  RecipeController(CreateRecipe createRecipe, GetRecipe getRecipe) {
+  RecipeController(CreateRecipe createRecipe, GetRecipe getRecipe, DeleteRecipe deleteRecipe) {
     this.createRecipe = createRecipe;
     this.getRecipe = getRecipe;
+    this.deleteRecipe = deleteRecipe;
   }
 
   @Override
@@ -41,5 +44,11 @@ class RecipeController implements RecipesApi {
     return ResponseEntity.ok()
         .eTag(RecipeWebMapper.etag(recipe))
         .body(RecipeWebMapper.toDto(recipe));
+  }
+
+  @Override
+  public ResponseEntity<Void> deleteRecipe(UUID id) {
+    deleteRecipe.delete(new RecipeId(id));
+    return ResponseEntity.noContent().build();
   }
 }
