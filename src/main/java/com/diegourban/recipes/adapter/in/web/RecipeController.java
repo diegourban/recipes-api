@@ -6,6 +6,7 @@ import com.diegourban.recipes.adapter.in.web.model.RecipeRequestDto;
 import com.diegourban.recipes.application.CreateRecipe;
 import com.diegourban.recipes.application.DeleteRecipe;
 import com.diegourban.recipes.application.GetRecipe;
+import com.diegourban.recipes.application.UpdateRecipe;
 import com.diegourban.recipes.domain.RecipeId;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -17,11 +18,17 @@ class RecipeController implements RecipesApi {
 
   private final CreateRecipe createRecipe;
   private final GetRecipe getRecipe;
+  private final UpdateRecipe updateRecipe;
   private final DeleteRecipe deleteRecipe;
 
-  RecipeController(CreateRecipe createRecipe, GetRecipe getRecipe, DeleteRecipe deleteRecipe) {
+  RecipeController(
+      CreateRecipe createRecipe,
+      GetRecipe getRecipe,
+      UpdateRecipe updateRecipe,
+      DeleteRecipe deleteRecipe) {
     this.createRecipe = createRecipe;
     this.getRecipe = getRecipe;
+    this.updateRecipe = updateRecipe;
     this.deleteRecipe = deleteRecipe;
   }
 
@@ -47,8 +54,18 @@ class RecipeController implements RecipesApi {
   }
 
   @Override
-  public ResponseEntity<Void> deleteRecipe(UUID id) {
-    deleteRecipe.delete(new RecipeId(id));
+  public ResponseEntity<RecipeDto> updateRecipe(UUID id, RecipeRequestDto request, String ifMatch) {
+    var recipe =
+        updateRecipe.update(
+            new RecipeId(id), RecipeWebMapper.toDetails(request), IfMatch.parse(ifMatch));
+    return ResponseEntity.ok()
+        .eTag(RecipeWebMapper.etag(recipe))
+        .body(RecipeWebMapper.toDto(recipe));
+  }
+
+  @Override
+  public ResponseEntity<Void> deleteRecipe(UUID id, String ifMatch) {
+    deleteRecipe.delete(new RecipeId(id), IfMatch.parse(ifMatch));
     return ResponseEntity.noContent().build();
   }
 }

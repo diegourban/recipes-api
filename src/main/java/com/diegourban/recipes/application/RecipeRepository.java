@@ -17,12 +17,23 @@ public interface RecipeRepository {
   /** Whether any Recipe has this name, ignoring case. */
   boolean existsWithName(String name);
 
+  /**
+   * Stores a changed Recipe, provided the stored one is still at {@code recipe.version()}, and
+   * returns it as stored, with its next version.
+   *
+   * @throws RecipeNotFoundException if no Recipe has its id
+   * @throws StaleRecipeException if the stored Recipe is at another version
+   * @throws DuplicateRecipeNameException if another Recipe already has its name, ignoring case
+   */
+  Recipe update(Recipe recipe);
+
   Optional<Recipe> findById(RecipeId id);
 
   /**
-   * Removes the Recipe and its Ingredients.
+   * Removes the Recipe and its Ingredients, provided it satisfies the precondition.
    *
    * @return whether a Recipe with this id existed
+   * @throws StaleRecipeException if the Recipe exists but is not at an expected version
    */
-  boolean remove(RecipeId id);
+  boolean remove(RecipeId id, VersionPrecondition precondition);
 }

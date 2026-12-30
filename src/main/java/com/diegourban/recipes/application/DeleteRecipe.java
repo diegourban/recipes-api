@@ -13,9 +13,10 @@ public class DeleteRecipe {
 
   /**
    * @throws RecipeNotFoundException if no Recipe has this id
+   * @throws StaleRecipeException if the Recipe is not at an expected version
    */
-  public void delete(RecipeId id) {
-    if (!recipes.remove(id)) {
+  public void delete(RecipeId id, VersionPrecondition precondition) {
+    if (!recipes.remove(id, precondition)) {
       throw new RecipeNotFoundException(id);
     }
   }

@@ -68,11 +68,49 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Recipes]
+      operationId: updateRecipe
+      summary: Replace a Recipe
+      description: |
+        Replaces everything the author provides; there is no partial update. The id and `createdAt`
+        stay the same, `updatedAt` moves on. Send the `ETag` last seen as `If-Match` to fail with 412
+        instead of overwriting someone else's change.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '200':
+          description: The replaced Recipe.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
     delete:
       tags: [Recipes]
       operationId: deleteRecipe
       summary: Remove a Recipe
-      description: Permanently removes the Recipe and its Ingredients.
+      description: |
+        Permanently removes the Recipe and its Ingredients. Send the `ETag` last seen as `If-Match`
+        to fail with 412 if the Recipe has changed since.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
       responses:
         '204':
           description: The Recipe was removed.
@@ -80,6 +118,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
 components:
   parameters:
     RecipeId:
@@ -90,6 +130,16 @@ components:
       schema:
         type: string
         format: uuid
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: |
+        `ETag` values the Recipe must currently match, or `*`. Optional; when sent and not matched,
+        the request fails with 412. An unknown Recipe is still 404.
+      schema:
+        type: string
+      example: '"3"'
   headers:
     ETag:
       description: Current version of the Recipe, for conditional requests.
@@ -104,6 +154,12 @@ components:
             $ref: '#/components/schemas/Problem'
     Conflict:
       description: Another Recipe already has this name, ignoring case.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PreconditionFailed:
+      description: The Recipe has changed since the `ETag` sent in `If-Match`.
       content:
         application/problem+json:
           schema:

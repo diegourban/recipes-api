@@ -27,6 +27,29 @@ class RecipeTest {
   }
 
   @Test
+  void replacingKeepsIdentityCreationTimeAndVersionButStampsTheUpdateTime() {
+    var later = Clock.fixed(NOW.plusSeconds(60), ZoneOffset.UTC);
+    var recipe = Recipe.create(DETAILS, CLOCK);
+    var soup = new RecipeDetails("Soup", true, 2, List.of(new Ingredient("leek", null)), "Blend.");
+
+    var replaced = recipe.replace(soup, later);
+
+    assertThat(replaced.id()).isEqualTo(recipe.id());
+    assertThat(replaced.details()).isEqualTo(soup);
+    assertThat(replaced.createdAt()).isEqualTo(NOW);
+    assertThat(replaced.updatedAt()).isEqualTo(NOW.plusSeconds(60));
+    assertThat(replaced.version()).isEqualTo(recipe.version());
+  }
+
+  @Test
+  void aRecipeIsNamedByItsNameIgnoringCase() {
+    var recipe = Recipe.create(DETAILS, CLOCK);
+
+    assertThat(recipe.isNamed("sTEW")).isTrue();
+    assertThat(recipe.isNamed("Stews")).isFalse();
+  }
+
+  @Test
   void eachNewRecipeGetsItsOwnId() {
     assertThat(Recipe.create(DETAILS, CLOCK).id()).isNotEqualTo(Recipe.create(DETAILS, CLOCK).id());
   }
