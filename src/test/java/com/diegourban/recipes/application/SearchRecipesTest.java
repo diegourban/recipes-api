@@ -194,6 +194,62 @@ class SearchRecipesTest {
   }
 
   @Test
+  void instructionsTextMatchesAnywhereIgnoringCase() {
+    addWithInstructions("Roast potatoes", "Preheat the OVEN to 220C.");
+    addWithInstructions("Gratin", "Use an ovenproof dish.");
+    addWithInstructions("Salad", "Toss everything together.");
+
+    assertThat(names(RecipeSearchCriteria.all().withInstructions("oven")))
+        .containsExactly("Gratin", "Roast potatoes");
+  }
+
+  @Test
+  void instructionsTextCombinesWithTheOtherCriteria() {
+    addWithInstructions("Salmon bake", "Bake in the oven.");
+    addWithInstructions("Vegetable bake", "Bake in the oven.");
+    createRecipe.create(
+        new RecipeDetails(
+            "Fish pie", false, 4, List.of(new Ingredient("salmon", null)), "Bake in the oven."));
+
+    var criteria =
+        RecipeSearchCriteria.all()
+            .withInstructions("oven")
+            .withExcludedIngredients(List.of("salmon"));
+
+    assertThat(names(criteria)).containsExactly("Salmon bake", "Vegetable bake");
+  }
+
+  @Test
+  void instructionsTextRunsFromThreeToTwoHundredCharactersAfterTrimming() {
+    assertThat(RecipeSearchCriteria.all().withInstructions(" ove ").instructions())
+        .isEqualTo("ove");
+    assertThat(RecipeSearchCriteria.all().withInstructions("i".repeat(200)).instructions())
+        .hasSize(200);
+    for (var text : List.of("ov", "  ov  ", "i".repeat(201))) {
+      assertThatThrownBy(() -> RecipeSearchCriteria.all().withInstructions(text))
+          .isInstanceOfSatisfying(
+              InvalidSearchRequestException.class,
+              e ->
+                  assertThat(e.violations())
+                      .extracting(Violation::field)
+                      .containsExactly("instructions"));
+    }
+  }
+
+  @Test
+  void instructionsTextIsTrimmedAndMustNotBeBlank() {
+    assertThat(RecipeSearchCriteria.all().withInstructions(" oven ").instructions())
+        .isEqualTo("oven");
+    assertThatThrownBy(() -> RecipeSearchCriteria.all().withInstructions("  "))
+        .isInstanceOfSatisfying(
+            InvalidSearchRequestException.class,
+            e ->
+                assertThat(e.violations())
+                    .extracting(Violation::field)
+                    .containsExactly("instructions"));
+  }
+
+  @Test
   void servingsToSearchForRunFromOneToOneHundred() {
     for (var servings : List.of(0, 101)) {
       assertThatThrownBy(() -> RecipeSearchCriteria.all().withServings(servings))
@@ -240,6 +296,11 @@ class SearchRecipesTest {
             servings,
             Arrays.stream(ingredients).map(i -> new Ingredient(i, null)).toList(),
             "Bake."));
+  }
+
+  private void addWithInstructions(String name, String instructions) {
+    createRecipe.create(
+        new RecipeDetails(name, true, 4, List.of(new Ingredient("potatoes", null)), instructions));
   }
 
   private List<String> names(RecipeSearchCriteria criteria) {

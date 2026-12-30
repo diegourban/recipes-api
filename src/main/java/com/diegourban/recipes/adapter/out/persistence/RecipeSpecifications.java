@@ -1,7 +1,10 @@
 package com.diegourban.recipes.adapter.out.persistence;
 
 import com.diegourban.recipes.application.RecipeSearchCriteria;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 /** Translates Search criteria into a JPA query, one composable piece per criterion. */
@@ -26,7 +29,18 @@ final class RecipeSpecifications {
     for (var term : criteria.excludedIngredients()) {
       specification = specification.and(Specification.not(hasIngredientContaining(term)));
     }
+    if (criteria.instructions() != null) {
+      specification = specification.and(hasInstructionsContaining(criteria.instructions()));
+    }
     return specification;
+  }
+
+  /**
+   * The Instructions contain the text, ignoring case: {@code lower(instructions) LIKE lower(?)},
+   * which the trigram index on {@code lower(instructions)} can serve.
+   */
+  private static Specification<RecipeEntity> hasInstructionsContaining(String text) {
+    return (root, query, builder) -> containsIgnoringCase(builder, root.get("instructions"), text);
   }
 
   /**
@@ -42,13 +56,15 @@ final class RecipeSpecifications {
       var ingredient = recipe.join("ingredients");
       subquery
           .select(builder.literal(1))
-          .where(
-              builder.like(
-                  builder.lower(ingredient.get("name")),
-                  builder.lower(builder.literal(containsPattern(term))),
-                  ESCAPE));
+          .where(containsIgnoringCase(builder, ingredient.get("name"), term));
       return builder.exists(subquery);
     };
+  }
+
+  private static Predicate containsIgnoringCase(
+      CriteriaBuilder builder, Expression<String> text, String term) {
+    return builder.like(
+        builder.lower(text), builder.lower(builder.literal(containsPattern(term))), ESCAPE);
   }
 
   /** A LIKE pattern matching the term anywhere, with the term's own wildcards made literal. */

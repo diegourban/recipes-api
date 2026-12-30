@@ -46,11 +46,13 @@ class RecipeController implements RecipesApi {
       Integer servings,
       List<String> includeIngredient,
       List<String> excludeIngredient,
+      String instructions,
       Integer page,
       Integer size) {
     // One constructor call, so every invalid criterion is reported together.
     var criteria =
-        new RecipeSearchCriteria(vegetarian, servings, includeIngredient, excludeIngredient);
+        new RecipeSearchCriteria(
+            vegetarian, servings, includeIngredient, excludeIngredient, instructions);
     var result = searchRecipes.search(criteria, new PageRequest(page, size));
     return ResponseEntity.ok(RecipeWebMapper.toDto(result));
   }
