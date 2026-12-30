@@ -22,6 +22,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/recipes
       DB_USERNAME: recipes
       DB_PASSWORD: recipes
+      # Load the sample Recipes, as `./gradlew bootRun` does.
+      SPRING_LIQUIBASE_CONTEXTS: default,demo
     ports:
       - "8080:8080"
     depends_on:

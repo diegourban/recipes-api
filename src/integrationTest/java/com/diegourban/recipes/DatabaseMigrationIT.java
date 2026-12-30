@@ -20,4 +20,14 @@ class DatabaseMigrationIT {
 
     assertThat(tags).contains("baseline");
   }
+
+  @Test
+  void sampleRecipesAreNotLoadedOutsideTheDemoContext() {
+    var sampleRows =
+        jdbc.sql("select count(*) from databasechangelog where contexts like '%demo%'")
+            .query(Long.class)
+            .single();
+
+    assertThat(sampleRows).isZero();
+  }
 }

@@ -4,10 +4,6 @@ A REST API for managing a shared collection of recipes: add, update, remove and 
 recipes, and search them by whether they are vegetarian, number of servings, included or excluded
 ingredients, and text in the instructions.
 
-> **Status:** in progress. Recipes can be added, fetched, replaced, removed, listed, and searched by
-> vegetarian, servings, ingredients and instructions text; sample data and the brief's example
-> searches are coming next.
-
 ## Prerequisites
 
 - **JDK 25** (to build and run with Gradle). The Gradle wrapper is included, so no separate Gradle
@@ -29,7 +25,31 @@ ingredients, and text in the instructions.
 docker compose --profile app up --build
 ```
 
-The application listens on <http://localhost:8080>.
+The application listens on <http://localhost:8080>. Both ways load eight sample Recipes, so the
+example searches below return something straight away. Integration tests and other environments
+start empty.
+
+### Example searches
+
+The three example searches from the brief, against the sample Recipes:
+
+```shell
+# All vegetarian recipes
+curl 'localhost:8080/recipes?vegetarian=true'
+# → Greek salad, Patatas bravas, Potato leek soup, Roasted vegetable lasagne
+
+# Recipes that can serve 4 persons and have "potatoes" as an ingredient
+curl 'localhost:8080/recipes?servings=4&includeIngredient=potatoes'
+# → Cottage pie, Potato leek soup, Smoked salmon and potato gratin
+#   (not Patatas bravas, which serves 2)
+
+# Recipes without "salmon" as an ingredient that have "oven" in the instructions
+curl 'localhost:8080/recipes?excludeIngredient=salmon&instructions=oven'
+# → Cottage pie, Roasted vegetable lasagne
+#   (not Salmon traybake or the gratin, which use salmon)
+```
+
+Every criterion sent must hold. Leave them all out to list every Recipe.
 
 ### Configuration
 

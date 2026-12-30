@@ -1,4 +1,8 @@
-# Local development: human-readable console logs.
+# Local development: human-readable console logs, and sample Recipes to try the API with.
+spring:
+  liquibase:
+    contexts: default,demo
+
 logging:
   structured:
     format:
