@@ -24,7 +24,14 @@ paths:
       summary: List and search Recipes
       description: |
         Recipes one page at a time, sorted by name ignoring case, then by id. Every Search criterion
-        sent must hold (they combine with AND); with none, every Recipe is listed.
+        sent must hold (they combine with AND); with none, every Recipe is listed. Servings match
+        exactly; ingredient terms and instructions text match part of the text, ignoring case.
+
+        Examples:
+        - All vegetarian Recipes: `?vegetarian=true`
+        - Recipes for 4 that have potatoes: `?servings=4&includeIngredient=potatoes`
+        - Recipes without salmon that have "oven" in the instructions:
+          `?excludeIngredient=salmon&instructions=oven`
       parameters:
         - name: vegetarian
           in: query

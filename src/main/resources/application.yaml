@@ -14,6 +14,9 @@ spring:
       ddl-auto: validate
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+    # Liquibase runs every changeset when no context is set, so name the default explicitly; the
+    # sample Recipes (context "demo") load only where a profile or environment adds "demo".
+    contexts: default
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
