@@ -40,8 +40,10 @@ class RecipeController implements RecipesApi {
   }
 
   @Override
-  public ResponseEntity<RecipePageDto> searchRecipes(Integer page, Integer size) {
-    var result = searchRecipes.search(RecipeSearchCriteria.all(), new PageRequest(page, size));
+  public ResponseEntity<RecipePageDto> searchRecipes(
+      Boolean vegetarian, Integer servings, Integer page, Integer size) {
+    var criteria = RecipeSearchCriteria.all().withVegetarian(vegetarian).withServings(servings);
+    var result = searchRecipes.search(criteria, new PageRequest(page, size));
     return ResponseEntity.ok(RecipeWebMapper.toDto(result));
   }
 
