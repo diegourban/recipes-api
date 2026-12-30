@@ -25,6 +25,9 @@ ingredients, and text in the instructions.
 docker compose --profile app up --build
 ```
 
+The first run downloads Gradle, the dependencies and the container images, so allow a few minutes;
+later runs start in seconds.
+
 The application listens on <http://localhost:8080>. Both ways load eight sample Recipes, so the
 example searches below return something straight away. Integration tests and other environments
 start empty.
@@ -53,11 +56,14 @@ Every criterion sent must hold. Leave them all out to list every Recipe.
 
 ### Configuration
 
-| Variable      | Default                                     |
-|---------------|---------------------------------------------|
-| `DB_URL`      | `jdbc:postgresql://localhost:5432/recipes`  |
-| `DB_USERNAME` | `recipes`                                   |
-| `DB_PASSWORD` | `recipes`                                   |
+| Variable                     | Example                                     |
+|------------------------------|---------------------------------------------|
+| `SPRING_DATASOURCE_URL`      | `jdbc:postgresql://localhost:5432/recipes`  |
+| `SPRING_DATASOURCE_USERNAME` | `recipes`                                   |
+| `SPRING_DATASOURCE_PASSWORD` | `recipes`                                   |
+
+All three are required; without them the application refuses to start rather than guessing. Both
+ways of running it above set them for you (the `local` profile and `compose.yaml`).
 
 Logs are structured JSON (ECS) by default. `bootRun` activates the `local` profile, which switches to
 plain console logs.
@@ -121,7 +127,8 @@ generated from it at build time. All errors use RFC 9457 Problem Details (`appli
   formatting), and a JaCoCo line-coverage minimum of 80% across both suites (report in
   `build/reports/jacoco`).
 
-CI (GitHub Actions) runs `./gradlew build` on every push and pull request. Dependabot proposes updates
+CI (GitHub Actions) runs `./gradlew build` and builds the container image on every push and pull
+request. Dependabot proposes updates
 for Gradle dependencies, GitHub Actions, and the base images in the `Dockerfile` and `compose.yaml`.
 The PostgreSQL image used by the integration tests is pinned in `TestcontainersConfiguration` and is
 bumped together with `compose.yaml`.
@@ -149,10 +156,14 @@ The main decisions and the alternatives considered are recorded as Architecture 
 3. [PostgreSQL with Liquibase migrations](docs/adr/0003-postgresql-with-liquibase.md)
 4. [One shared Recipe collection, no authentication](docs/adr/0004-shared-collection-without-authentication.md)
 5. [JPA entities kept separate from the domain model](docs/adr/0005-jpa-entities-separate-from-domain.md)
+6. [Internal sequence key, public UUID identity](docs/adr/0006-internal-sequence-key-public-uuid.md)
 
 Domain terms are defined in the [glossary](GLOSSARY.md).
 
 ## Operational endpoints
+
+These are served on a separate management port, <http://localhost:8081>, so the API port (8080)
+exposes only the API. For example: `curl localhost:8081/actuator/health`.
 
 | Endpoint                         | Purpose                                     |
 |----------------------------------|---------------------------------------------|

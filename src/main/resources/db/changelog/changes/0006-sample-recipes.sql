@@ -1,7 +1,7 @@
 --liquibase formatted sql
 
 --changeset recipes-api:0006-sample-recipes context:demo
---comment: Sample Recipes for trying the API locally. Loaded only where the demo context is on: the local profile, the compose app, and SampleDataIT's own database.
+--comment: Sample Recipes for trying the API locally. Loaded only where the demo context is on: the local profile, the compose app, and the integration test that checks the sample data.
 -- Each id comes from nextval(), so the ids Hibernate allocates from the same sequence later can't clash.
 -- A sample whose name is already taken is skipped (ON CONFLICT DO NOTHING), and so are its Ingredients,
 -- which are looked up by the sample's public id; sample data must never stop the application starting.

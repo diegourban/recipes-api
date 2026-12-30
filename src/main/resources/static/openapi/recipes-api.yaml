@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Recipes API
-  version: 0.1.0
+  version: 1.0.0
   description: |
     Manage a shared collection of Recipes: add, update, remove and fetch them, and search by
     vegetarian, servings, included or excluded ingredients, and text in the instructions.
@@ -11,8 +11,8 @@ info:
     Text fields are trimmed before validation and storage. Every invalid field is reported together
     in the `errors` extension of a 400 response.
 servers:
-  - url: http://localhost:8080
-    description: Local
+  - url: /
+    description: The server this contract is served from
 tags:
   - name: Recipes
     description: The shared collection of Recipes.
@@ -115,6 +115,10 @@ paths:
                 $ref: '#/components/schemas/RecipePage'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     post:
       tags: [Recipes]
       operationId: createRecipe
@@ -144,6 +148,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   /recipes/{id}:
     parameters:
       - $ref: '#/components/parameters/RecipeId'
@@ -165,6 +175,10 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     put:
       tags: [Recipes]
       operationId: updateRecipe
@@ -199,6 +213,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '406':
+          $ref: '#/components/responses/NotAcceptable'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
     delete:
       tags: [Recipes]
       operationId: deleteRecipe
@@ -217,6 +237,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
 components:
   parameters:
     RecipeId:
@@ -244,29 +266,80 @@ components:
         type: string
   responses:
     BadRequest:
-      description: The request is malformed or breaks a validation rule.
+      description: The request is malformed or breaks a validation rule; every invalid field is listed in `errors`.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+          example:
+            title: Bad Request
+            status: 400
+            detail: The recipe breaks one or more validation rules.
+            errors:
+              - field: servings
+                message: must be between 1 and 100
+              - field: ingredients[1].name
+                message: duplicates another ingredient
     Conflict:
       description: Another Recipe already has this name, ignoring case.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+          example:
+            title: Conflict
+            status: 409
+            detail: A recipe named 'Cottage pie' already exists
     PreconditionFailed:
       description: The Recipe has changed since the `ETag` sent in `If-Match`.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+          example:
+            title: Precondition Failed
+            status: 412
+            detail: Recipe 3f2a6c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b has changed since it was last fetched; fetch it again and retry
     NotFound:
       description: No Recipe has this id.
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+          example:
+            title: Not Found
+            status: 404
+            detail: No recipe with id 3f2a6c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b
+    NotAcceptable:
+      description: The `Accept` header asks for a representation this API can't produce (only JSON).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Not Acceptable
+            status: 406
+            detail: 'Acceptable representations: [application/json, application/problem+json].'
+    UnsupportedMediaType:
+      description: The request body is not `application/json`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Unsupported Media Type
+            status: 415
+            detail: Content-Type 'text/plain' is not supported.
+    InternalServerError:
+      description: Something unexpected went wrong; the cause is logged, never returned.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Internal Server Error
+            status: 500
+            detail: An unexpected error occurred.
   schemas:
     RecipeRequest:
       type: object
@@ -317,6 +390,18 @@ components:
               type: string
               format: date-time
         - $ref: '#/components/schemas/RecipeRequest'
+      example:
+        id: 3f2a6c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b
+        name: Potato leek soup
+        vegetarian: true
+        servings: 4
+        ingredients:
+          - name: potatoes
+            quantity: 500 g
+          - name: leek
+        instructions: Sweat the leek, add the potatoes and stock, simmer on the hob and blend.
+        createdAt: '2026-12-30T10:15:30Z'
+        updatedAt: '2026-12-30T10:15:30Z'
     RecipePage:
       type: object
       required: [content, page, size, totalElements, totalPages]
@@ -340,6 +425,23 @@ components:
         totalPages:
           type: integer
           format: int32
+      example:
+        content:
+          - id: 3f2a6c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b
+            name: Potato leek soup
+            vegetarian: true
+            servings: 4
+            ingredients:
+              - name: potatoes
+                quantity: 500 g
+              - name: leek
+            instructions: Sweat the leek, add the potatoes and stock, simmer on the hob and blend.
+            createdAt: '2026-12-30T10:15:30Z'
+            updatedAt: '2026-12-30T10:15:30Z'
+        page: 0
+        size: 20
+        totalElements: 1
+        totalPages: 1
     Ingredient:
       type: object
       required: [name]

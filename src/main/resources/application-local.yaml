@@ -1,5 +1,9 @@
 # Local development: human-readable console logs, and sample Recipes to try the API with.
 spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/recipes
+    username: recipes
+    password: recipes
   liquibase:
     contexts: default,demo
 

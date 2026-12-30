@@ -6,8 +6,9 @@ and instructions.
 ## Language
 
 **Recipe**:
-A dish someone chose to keep in the collection. Every stored Recipe is a favourite by definition; there is
-no separate notion of favouriting. Its name is unique in the collection, ignoring case.
+A way of preparing a meal that someone chose to keep in the collection. Every stored Recipe is a
+favourite by definition; there is no separate notion of favouriting. Its name is unique in the
+collection, ignoring case.
 _Avoid_: Favourite, favourite recipe, dish
 
 **Ingredient**:
@@ -16,7 +17,7 @@ unique within one Recipe, ignoring case.
 _Avoid_: Item, component, product
 
 **Quantity**:
-Optional free-text amount of an Ingredient, such as "500 g" or "2 large". Never interpreted or converted.
+How much of an Ingredient to use, as optional free text such as "500 g" or "2 large". Never interpreted or converted.
 _Avoid_: Amount, measure, unit
 
 **Servings**:
@@ -24,7 +25,7 @@ The number of people a Recipe is written for.
 _Avoid_: Portions, persons, yield
 
 **Instructions**:
-The free-text method for preparing a Recipe.
+Free text describing how to prepare a Recipe.
 _Avoid_: Steps, directions, method, description
 
 **Vegetarian**:
