@@ -1,6 +1,7 @@
 package com.diegourban.recipes.adapter.in.web;
 
 import com.diegourban.recipes.adapter.in.web.model.FieldErrorDto;
+import com.diegourban.recipes.application.DuplicateRecipeNameException;
 import com.diegourban.recipes.application.RecipeNotFoundException;
 import com.diegourban.recipes.domain.InvalidRecipeException;
 import org.springframework.http.HttpStatus;
@@ -20,6 +21,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler
   ProblemDetail handleNotFound(RecipeNotFoundException exception) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+  }
+
+  @ExceptionHandler
+  ProblemDetail handleDuplicateName(DuplicateRecipeNameException exception) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
   }
 
   @ExceptionHandler

@@ -35,6 +35,17 @@ class RecipeUseCasesTest {
   }
 
   @Test
+  void aRecipeCannotTakeANameAlreadyInTheCollectionIgnoringCaseAndSurroundingSpaces() {
+    createRecipe.create(STEW);
+    var sameNameDifferentCase =
+        new RecipeDetails("  sTEW ", true, 2, List.of(new Ingredient("lentils", null)), "Simmer.");
+
+    assertThatThrownBy(() -> createRecipe.create(sameNameDifferentCase))
+        .isInstanceOf(DuplicateRecipeNameException.class)
+        .hasMessageContaining("sTEW");
+  }
+
+  @Test
   void fetchingAnUnknownRecipeFails() {
     var unknown = RecipeId.generate();
 

@@ -3,6 +3,7 @@ package com.diegourban.recipes.application;
 import com.diegourban.recipes.domain.Recipe;
 import com.diegourban.recipes.domain.RecipeId;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -15,8 +16,22 @@ class InMemoryRecipeRepository implements RecipeRepository {
 
   @Override
   public Recipe add(Recipe recipe) {
+    if (existsWithName(recipe.details().name())) {
+      throw new DuplicateRecipeNameException(recipe.details().name());
+    }
     recipes.put(recipe.id(), recipe);
     return recipe;
+  }
+
+  @Override
+  public boolean existsWithName(String name) {
+    return recipes.values().stream()
+        .anyMatch(r -> lowerCase(r.details().name()).equals(lowerCase(name)));
+  }
+
+  /** Same folding as PostgreSQL's {@code lower()}, which the real adapter relies on. */
+  private static String lowerCase(String name) {
+    return name.toLowerCase(Locale.ROOT);
   }
 
   @Override
