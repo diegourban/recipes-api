@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * The part of a Recipe its author provides: everything except identity, timestamps and version.
@@ -70,13 +71,24 @@ public record RecipeDetails(
     }
   }
 
+  /**
+   * The rule for a number of Servings, shared by anything that accepts one (a Recipe, or a search
+   * for Recipes by Servings).
+   */
+  public static Optional<Violation> servingsViolation(int servings) {
+    if (servings < MIN_SERVINGS || servings > MAX_SERVINGS) {
+      return Optional.of(
+          new Violation(
+              "servings", "must be between %d and %d".formatted(MIN_SERVINGS, MAX_SERVINGS)));
+    }
+    return Optional.empty();
+  }
+
   private static void checkServings(List<Violation> violations, Integer servings) {
     if (servings == null) {
       violations.add(new Violation("servings", NOT_NULL));
-    } else if (servings < MIN_SERVINGS || servings > MAX_SERVINGS) {
-      violations.add(
-          new Violation(
-              "servings", "must be between %d and %d".formatted(MIN_SERVINGS, MAX_SERVINGS)));
+    } else {
+      servingsViolation(servings).ifPresent(violations::add);
     }
   }
 

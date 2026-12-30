@@ -17,7 +17,7 @@ public record PageRequest(int page, int size) {
       violations.add(new Violation("size", "must be between 1 and %d".formatted(MAX_SIZE)));
     }
     if (!violations.isEmpty()) {
-      throw new InvalidPageRequestException(violations);
+      throw new InvalidSearchRequestException(violations);
     }
   }
 

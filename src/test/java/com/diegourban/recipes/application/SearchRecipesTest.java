@@ -59,21 +59,91 @@ class SearchRecipesTest {
   }
 
   @Test
+  void vegetarianRecipesCanBeSearchedForOrLeftOut() {
+    add("Lentil soup", true, 4);
+    add("Beef stew", false, 4);
+
+    assertThat(names(RecipeSearchCriteria.all().withVegetarian(true)))
+        .containsExactly("Lentil soup");
+    assertThat(names(RecipeSearchCriteria.all().withVegetarian(false)))
+        .containsExactly("Beef stew");
+  }
+
+  @Test
+  void servingsMatchExactly() {
+    add("Dinner for two", true, 2);
+    add("Family dinner", true, 4);
+    add("Party platter", true, 8);
+
+    assertThat(names(RecipeSearchCriteria.all().withServings(4))).containsExactly("Family dinner");
+  }
+
+  @Test
+  void criteriaCombineWithAnd() {
+    add("Vegetable curry", true, 4);
+    add("Chicken curry", false, 4);
+    add("Vegetable soup", true, 2);
+
+    var criteria = RecipeSearchCriteria.all().withVegetarian(true).withServings(4);
+
+    assertThat(names(criteria)).containsExactly("Vegetable curry");
+  }
+
+  @Test
+  void criteriaStillComeSortedAndPaged() {
+    add("c", true, 4);
+    add("A", true, 4);
+    add("b", false, 4);
+    add("D", true, 4);
+
+    var page =
+        searchRecipes.search(
+            RecipeSearchCriteria.all().withVegetarian(true), new PageRequest(1, 2));
+
+    assertThat(page.content()).extracting(r -> r.details().name()).containsExactly("D");
+    assertThat(page.totalElements()).isEqualTo(3);
+  }
+
+  @Test
+  void servingsToSearchForRunFromOneToOneHundred() {
+    for (var servings : List.of(0, 101)) {
+      assertThatThrownBy(() -> RecipeSearchCriteria.all().withServings(servings))
+          .isInstanceOfSatisfying(
+              InvalidSearchRequestException.class,
+              e ->
+                  assertThat(e.violations())
+                      .extracting(Violation::field)
+                      .containsExactly("servings"));
+    }
+  }
+
+  @Test
   void pageNumbersStartAtZeroAndSizesRunFromOneToOneHundred() {
     assertThatThrownBy(() -> new PageRequest(-1, 0))
         .isInstanceOfSatisfying(
-            InvalidPageRequestException.class,
+            InvalidSearchRequestException.class,
             e ->
                 assertThat(e.violations())
                     .extracting(Violation::field)
                     .containsExactly("page", "size"));
     assertThatThrownBy(() -> new PageRequest(0, 101))
-        .isInstanceOf(InvalidPageRequestException.class);
+        .isInstanceOf(InvalidSearchRequestException.class);
     assertThat(new PageRequest(0, 100).size()).isEqualTo(100);
   }
 
   private void add(String name) {
+    add(name, true, 4);
+  }
+
+  private void add(String name, boolean vegetarian, int servings) {
     createRecipe.create(
-        new RecipeDetails(name, true, 4, List.of(new Ingredient("flour", null)), "Bake."));
+        new RecipeDetails(
+            name, vegetarian, servings, List.of(new Ingredient("flour", null)), "Bake."));
+  }
+
+  private List<String> names(RecipeSearchCriteria criteria) {
+    return searchRecipes.search(criteria, new PageRequest(0, 100)).content().stream()
+        .map(r -> r.details().name())
+        .toList();
   }
 }

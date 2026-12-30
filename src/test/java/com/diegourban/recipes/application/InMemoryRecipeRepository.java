@@ -64,12 +64,19 @@ class InMemoryRecipeRepository implements RecipeRepository {
   public Page<Recipe> search(RecipeSearchCriteria criteria, PageRequest pageRequest) {
     var sorted =
         recipes.values().stream()
+            .filter(r -> matches(r, criteria))
             .sorted(
                 Comparator.comparing((Recipe r) -> r.details().name().toLowerCase(Locale.ROOT))
                     .thenComparing(r -> r.id().value()))
             .toList();
     var content = sorted.stream().skip(pageRequest.offset()).limit(pageRequest.size()).toList();
     return new Page<>(content, pageRequest, sorted.size());
+  }
+
+  private static boolean matches(Recipe recipe, RecipeSearchCriteria criteria) {
+    var details = recipe.details();
+    return (criteria.vegetarian() == null || details.vegetarian() == criteria.vegetarian())
+        && (criteria.servings() == null || details.servings() == criteria.servings());
   }
 
   @Override

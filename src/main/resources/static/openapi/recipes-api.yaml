@@ -21,10 +21,24 @@ paths:
     get:
       tags: [Recipes]
       operationId: searchRecipes
-      summary: List Recipes
+      summary: List and search Recipes
       description: |
-        Recipes one page at a time, sorted by name ignoring case, then by id.
+        Recipes one page at a time, sorted by name ignoring case, then by id. Every Search criterion
+        sent must hold (they combine with AND); with none, every Recipe is listed.
       parameters:
+        - name: vegetarian
+          in: query
+          description: Only Vegetarian Recipes (`true`) or only non-vegetarian ones (`false`).
+          schema:
+            type: boolean
+        - name: servings
+          in: query
+          description: Only Recipes written for exactly this many Servings.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
         - name: page
           in: query
           description: Zero-based page number.
