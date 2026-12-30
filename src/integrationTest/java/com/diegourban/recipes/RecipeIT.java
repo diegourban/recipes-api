@@ -3,6 +3,7 @@ package com.diegourban.recipes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -16,6 +17,8 @@ class RecipeIT {
 
   @Test
   void anAddedRecipeCanBeFetchedById() {
+    // Unique, because other test classes share this database and Recipe names must be unique.
+    var name = "Potato leek soup " + UUID.randomUUID();
     var created =
         client
             .post()
@@ -24,7 +27,7 @@ class RecipeIT {
             .body(
                 Map.of(
                     "name",
-                    "  Potato leek soup ",
+                    "  " + name + " ",
                     "vegetarian",
                     true,
                     "servings",
@@ -45,7 +48,7 @@ class RecipeIT {
             .jsonPath("$.id")
             .isNotEmpty()
             .jsonPath("$.name")
-            .isEqualTo("Potato leek soup")
+            .isEqualTo(name)
             .jsonPath("$.createdAt")
             .isNotEmpty()
             .jsonPath("$.updatedAt")
@@ -67,7 +70,7 @@ class RecipeIT {
         .valueEquals(HttpHeaders.ETAG, etag)
         .expectBody()
         .jsonPath("$.name")
-        .isEqualTo("Potato leek soup")
+        .isEqualTo(name)
         .jsonPath("$.vegetarian")
         .isEqualTo(true)
         .jsonPath("$.servings")
