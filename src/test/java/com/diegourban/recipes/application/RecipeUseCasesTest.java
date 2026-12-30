@@ -22,6 +22,7 @@ class RecipeUseCasesTest {
   private final CreateRecipe createRecipe =
       new CreateRecipe(repository, Clock.fixed(NOW, ZoneOffset.UTC));
   private final GetRecipe getRecipe = new GetRecipe(repository);
+  private final DeleteRecipe deleteRecipe = new DeleteRecipe(repository);
 
   @Test
   void anAddedRecipeCanBeFetchedById() {
@@ -43,6 +44,35 @@ class RecipeUseCasesTest {
     assertThatThrownBy(() -> createRecipe.create(sameNameDifferentCase))
         .isInstanceOf(DuplicateRecipeNameException.class)
         .hasMessageContaining("sTEW");
+  }
+
+  @Test
+  void aRemovedRecipeIsGone() {
+    var created = createRecipe.create(STEW);
+
+    deleteRecipe.delete(created.id());
+
+    assertThatThrownBy(() -> getRecipe.get(created.id()))
+        .isInstanceOf(RecipeNotFoundException.class);
+  }
+
+  @Test
+  void removingAnUnknownRecipeFails() {
+    var unknown = RecipeId.generate();
+
+    assertThatThrownBy(() -> deleteRecipe.delete(unknown))
+        .isInstanceOf(RecipeNotFoundException.class)
+        .hasMessageContaining(unknown.toString());
+  }
+
+  @Test
+  void aRemovedRecipeFreesItsName() {
+    var created = createRecipe.create(STEW);
+    deleteRecipe.delete(created.id());
+
+    var recreated = createRecipe.create(STEW);
+
+    assertThat(getRecipe.get(recreated.id()).details().name()).isEqualTo("Stew");
   }
 
   @Test

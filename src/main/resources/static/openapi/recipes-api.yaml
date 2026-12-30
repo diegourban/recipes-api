@@ -68,6 +68,18 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Recipes]
+      operationId: deleteRecipe
+      summary: Remove a Recipe
+      description: Permanently removes the Recipe and its Ingredients.
+      responses:
+        '204':
+          description: The Recipe was removed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   parameters:
     RecipeId:
