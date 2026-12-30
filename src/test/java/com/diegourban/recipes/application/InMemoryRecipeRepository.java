@@ -2,7 +2,9 @@ package com.diegourban.recipes.application;
 
 import com.diegourban.recipes.domain.Recipe;
 import com.diegourban.recipes.domain.RecipeId;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -56,6 +58,18 @@ class InMemoryRecipeRepository implements RecipeRepository {
   @Override
   public Optional<Recipe> findById(RecipeId id) {
     return Optional.ofNullable(recipes.get(id));
+  }
+
+  @Override
+  public Page<Recipe> search(RecipeSearchCriteria criteria, PageRequest pageRequest) {
+    var sorted =
+        recipes.values().stream()
+            .sorted(
+                Comparator.comparing((Recipe r) -> r.details().name().toLowerCase(Locale.ROOT))
+                    .thenComparing(r -> r.id().value()))
+            .toList();
+    var content = sorted.stream().skip(pageRequest.offset()).limit(pageRequest.size()).toList();
+    return new Page<>(content, pageRequest, sorted.size());
   }
 
   @Override

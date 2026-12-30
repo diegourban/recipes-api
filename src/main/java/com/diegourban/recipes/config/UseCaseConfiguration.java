@@ -4,6 +4,7 @@ import com.diegourban.recipes.application.CreateRecipe;
 import com.diegourban.recipes.application.DeleteRecipe;
 import com.diegourban.recipes.application.GetRecipe;
 import com.diegourban.recipes.application.RecipeRepository;
+import com.diegourban.recipes.application.SearchRecipes;
 import com.diegourban.recipes.application.UpdateRecipe;
 import java.time.Clock;
 import java.time.Duration;
@@ -36,6 +37,11 @@ class UseCaseConfiguration {
   @Bean
   UpdateRecipe updateRecipe(RecipeRepository recipes, Clock clock) {
     return new UpdateRecipe(recipes, clock);
+  }
+
+  @Bean
+  SearchRecipes searchRecipes(RecipeRepository recipes) {
+    return new SearchRecipes(recipes);
   }
 
   @Bean

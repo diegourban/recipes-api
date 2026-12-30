@@ -1,5 +1,6 @@
 package com.diegourban.recipes.adapter.out.persistence;
 
+import com.diegourban.recipes.application.PageRequest;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -16,6 +17,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * Persistence model of a Recipe. The sequence-backed {@code id} never leaves this adapter; {@code
@@ -42,7 +44,9 @@ class RecipeEntity {
   @Column(name = "servings", nullable = false)
   private int servings;
 
+  /** Loaded for a whole page of Recipes in one query, up to the largest page. */
   @ElementCollection
+  @BatchSize(size = PageRequest.MAX_SIZE)
   @CollectionTable(name = "ingredient", joinColumns = @JoinColumn(name = "recipe_id"))
   @OrderColumn(name = "position")
   private List<IngredientEmbeddable> ingredients = new ArrayList<>();

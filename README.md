@@ -4,8 +4,8 @@ A REST API for managing a shared collection of recipes: add, update, remove and 
 recipes, and search them by whether they are vegetarian, number of servings, included or excluded
 ingredients, and text in the instructions.
 
-> **Status:** in progress. Recipes can be added, fetched, replaced and removed; searching is coming
-> next.
+> **Status:** in progress. Recipes can be added, fetched, listed, replaced and removed; search
+> criteria are coming next.
 
 ## Prerequisites
 
@@ -51,6 +51,7 @@ plain console logs.
 
 | Method   | Path            | Purpose                                                                                     |
 |----------|-----------------|---------------------------------------------------------------------------------------------|
+| `GET`    | `/recipes`      | List Recipes, sorted by name. `page` (from 0) and `size` (1–100, default 20).                |
 | `POST`   | `/recipes`      | Add a Recipe. `201` with `Location` and `ETag`; `409` if the name is taken (ignoring case). |
 | `GET`    | `/recipes/{id}` | Fetch a Recipe. `200` with `ETag`, or `404`.                                                |
 | `PUT`    | `/recipes/{id}` | Replace a Recipe whole. `200` with the new `ETag`; `404`, `409` or `412`.                   |
