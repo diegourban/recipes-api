@@ -7,8 +7,7 @@ import com.diegourban.recipes.adapter.in.web.model.RecipeRequestDto;
 import com.diegourban.recipes.application.CreateRecipe;
 import com.diegourban.recipes.application.DeleteRecipe;
 import com.diegourban.recipes.application.GetRecipe;
-import com.diegourban.recipes.application.PageRequest;
-import com.diegourban.recipes.application.RecipeSearchCriteria;
+import com.diegourban.recipes.application.RecipeSearchRequest;
 import com.diegourban.recipes.application.SearchRecipes;
 import com.diegourban.recipes.application.UpdateRecipe;
 import com.diegourban.recipes.domain.RecipeId;
@@ -49,11 +48,11 @@ class RecipeController implements RecipesApi {
       String instructions,
       Integer page,
       Integer size) {
-    // One constructor call, so every invalid criterion is reported together.
-    var criteria =
-        new RecipeSearchCriteria(
-            vegetarian, servings, includeIngredient, excludeIngredient, instructions);
-    var result = searchRecipes.search(criteria, new PageRequest(page, size));
+    // Criteria and paging are checked together, so every invalid parameter is reported at once.
+    var search =
+        RecipeSearchRequest.of(
+            vegetarian, servings, includeIngredient, excludeIngredient, instructions, page, size);
+    var result = searchRecipes.search(search.criteria(), search.page());
     return ResponseEntity.ok(RecipeWebMapper.toDto(result));
   }
 

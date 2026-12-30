@@ -19,6 +19,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Build, test and verify
         run: ./gradlew build
+      - name: Build the container image
+        run: docker build --tag recipes-api:ci .
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v5

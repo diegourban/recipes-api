@@ -2,7 +2,7 @@
 
 The code is split into `domain`, `application`, `adapter.in.web` and `adapter.out.persistence` packages
 inside one Gradle module, and ArchUnit tests fail the build if a dependency points the wrong way. The
-domain stays free of Spring, JPA and web types, so business rules (filtering, validation) are testable
+domain stays free of Spring, JPA and web types, so business rules (searching, validation) are testable
 with plain unit tests and the HTTP and database details can change without touching them.
 
 ## Considered Options

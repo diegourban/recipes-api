@@ -263,6 +263,25 @@ class SearchRecipesTest {
   }
 
   @Test
+  void invalidCriteriaAndPagingAreReportedTogether() {
+    assertThatThrownBy(() -> RecipeSearchRequest.of(null, 0, List.of(), List.of(), null, -1, 500))
+        .isInstanceOfSatisfying(
+            InvalidSearchRequestException.class,
+            e ->
+                assertThat(e.violations())
+                    .extracting(Violation::field)
+                    .containsExactly("servings", "page", "size"));
+  }
+
+  @Test
+  void aValidSearchRequestCarriesItsCriteriaAndPage() {
+    var request = RecipeSearchRequest.of(true, 4, List.of("leek"), List.of(), "oven", 1, 10);
+
+    assertThat(request.criteria().servings()).isEqualTo(4);
+    assertThat(request.page()).isEqualTo(new PageRequest(1, 10));
+  }
+
+  @Test
   void pageNumbersStartAtZeroAndSizesRunFromOneToOneHundred() {
     assertThatThrownBy(() -> new PageRequest(-1, 0))
         .isInstanceOfSatisfying(

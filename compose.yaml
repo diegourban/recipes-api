@@ -1,3 +1,6 @@
+# An explicit project name, rather than one derived from the folder the repository was cloned into.
+name: recipes-api
+
 services:
   postgres:
     image: postgres:18-alpine
@@ -19,13 +22,14 @@ services:
     profiles: ["app"]
     build: .
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/recipes
-      DB_USERNAME: recipes
-      DB_PASSWORD: recipes
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/recipes
+      SPRING_DATASOURCE_USERNAME: recipes
+      SPRING_DATASOURCE_PASSWORD: recipes
       # Load the sample Recipes, as `./gradlew bootRun` does.
       SPRING_LIQUIBASE_CONTEXTS: default,demo
     ports:
       - "8080:8080"
+      - "8081:8081" # health, info and metrics
     depends_on:
       postgres:
         condition: service_healthy

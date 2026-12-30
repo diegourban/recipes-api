@@ -77,6 +77,19 @@ class RecipeSearchIT {
     }
   }
 
+  @Test
+  void everyInvalidCriterionAndPagingParameterIsReportedTogether() {
+    client
+        .get()
+        .uri("/recipes?servings=0&size=500&page=-1")
+        .exchange()
+        .expectStatus()
+        .isBadRequest()
+        .expectBody()
+        .jsonPath("$.errors[*].field")
+        .isEqualTo(List.of("servings", "page", "size"));
+  }
+
   private void expectNames(String uri, String... names) {
     client
         .get()

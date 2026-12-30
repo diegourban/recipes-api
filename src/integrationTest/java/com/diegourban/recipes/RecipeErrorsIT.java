@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
@@ -148,13 +149,74 @@ class RecipeErrorsIT {
         .isEqualTo(name);
   }
 
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("wronglyTypedFields")
+  void aWronglyTypedFieldIsNamedInTheErrors(String json, String field, String message) {
+    client
+        .post()
+        .uri("/recipes")
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(json)
+        .exchange()
+        .expectStatus()
+        .isBadRequest()
+        .expectHeader()
+        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+        .expectBody()
+        .jsonPath("$.errors[0].field")
+        .isEqualTo(field)
+        .jsonPath("$.errors[0].message")
+        .isEqualTo(message);
+  }
+
+  static Stream<Arguments> wronglyTypedFields() {
+    return Stream.of(
+        Arguments.of("{\"servings\": \"four\"}", "servings", "must be a whole number"),
+        Arguments.of("{\"vegetarian\": \"maybe\"}", "vegetarian", "must be true or false"),
+        Arguments.of(
+            "{\"ingredients\": [{\"name\": \"salt\"}, 5]}",
+            "ingredients[1]",
+            "has the wrong type"));
+  }
+
+  @Test
+  void anUnsupportedContentTypeIsAProblem() {
+    client
+        .post()
+        .uri("/recipes")
+        .contentType(MediaType.TEXT_PLAIN)
+        .body("Stew")
+        .exchange()
+        .expectStatus()
+        .isEqualTo(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+        .expectHeader()
+        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+        .expectBody()
+        .jsonPath("$.status")
+        .isEqualTo(415);
+  }
+
+  @Test
+  void anUnacceptableResponseTypeIsNotAcceptable() {
+    client
+        .get()
+        .uri("/recipes/{id}", UUID.randomUUID())
+        .accept(MediaType.APPLICATION_XML)
+        .exchange()
+        .expectStatus()
+        .isEqualTo(HttpStatus.NOT_ACCEPTABLE)
+        .expectHeader()
+        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+  }
+
+  /** Not valid JSON at all, so there is no field to name. */
   @Test
   void anUnreadableBodyIsABadRequest() {
     client
         .post()
         .uri("/recipes")
         .contentType(MediaType.APPLICATION_JSON)
-        .body("{\"name\": \"Stew\", \"vegetarian\": \"maybe\"}")
+        .body("{\"name\": \"Stew\", ")
         .exchange()
         .expectStatus()
         .isBadRequest()

@@ -4,10 +4,8 @@ spring:
   threads:
     virtual:
       enabled: true
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/recipes}
-    username: ${DB_USERNAME:recipes}
-    password: ${DB_PASSWORD:recipes}
+  # No datasource defaults: every environment must provide SPRING_DATASOURCE_URL, _USERNAME and
+  # _PASSWORD, or startup fails. The local profile and Docker Compose supply local values.
   jpa:
     open-in-view: false
     hibernate:
@@ -22,8 +20,15 @@ spring:
 
 server:
   shutdown: graceful
+  mime-mappings:
+    # The OpenAPI contract is served as YAML, so a browser shows it rather than downloading it.
+    yaml: application/yaml
 
 management:
+  # Health, info and metrics on their own port, so the API port exposes only the API; the platform
+  # (probes, metrics scraper) reaches 8081, and a gateway never needs to route it.
+  server:
+    port: 8081
   endpoints:
     web:
       exposure:
