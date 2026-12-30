@@ -78,7 +78,12 @@ class InMemoryRecipeRepository implements RecipeRepository {
     return (criteria.vegetarian() == null || details.vegetarian() == criteria.vegetarian())
         && (criteria.servings() == null || details.servings() == criteria.servings())
         && criteria.includedIngredients().stream().allMatch(term -> hasIngredient(recipe, term))
-        && criteria.excludedIngredients().stream().noneMatch(term -> hasIngredient(recipe, term));
+        && criteria.excludedIngredients().stream().noneMatch(term -> hasIngredient(recipe, term))
+        && (criteria.instructions() == null
+            || details
+                .instructions()
+                .toLowerCase(Locale.ROOT)
+                .contains(criteria.instructions().toLowerCase(Locale.ROOT)));
   }
 
   private static boolean hasIngredient(Recipe recipe, String term) {

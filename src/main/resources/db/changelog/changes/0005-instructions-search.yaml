@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0005-instructions-search
+      author: recipes-api
+      comment: >-
+        Trigram index so case-insensitive substring search on Instructions can avoid a full scan.
+        The API requires at least three characters of search text, so every search has trigrams to
+        look up (the planner may still choose a scan for very common text).
+      changes:
+        - sql:
+            sql: CREATE INDEX ix_recipe_instructions_trgm ON recipe USING gin (lower(instructions) gin_trgm_ops)
+      rollback:
+        - sql:
+            sql: DROP INDEX ix_recipe_instructions_trgm

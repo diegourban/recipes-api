@@ -7,3 +7,5 @@ databaseChangeLog:
       file: db/changelog/changes/0003-unique-recipe-name.yaml
   - include:
       file: db/changelog/changes/0004-ingredient-name-search.yaml
+  - include:
+      file: db/changelog/changes/0005-instructions-search.yaml

@@ -5,7 +5,8 @@ recipes, and search them by whether they are vegetarian, number of servings, inc
 ingredients, and text in the instructions.
 
 > **Status:** in progress. Recipes can be added, fetched, replaced, removed, listed, and searched by
-> vegetarian, servings and ingredients; instruction search is coming next.
+> vegetarian, servings, ingredients and instructions text; sample data and the brief's example
+> searches are coming next.
 
 ## Prerequisites
 
@@ -51,7 +52,7 @@ plain console logs.
 
 | Method   | Path            | Purpose                                                                                     |
 |----------|-----------------|---------------------------------------------------------------------------------------------|
-| `GET`    | `/recipes`      | List and search Recipes, sorted by name. Criteria: `vegetarian`, `servings` (exact, 1–100), `includeIngredient` / `excludeIngredient` (repeatable). `page` (from 0) and `size` (1–100, default 20). |
+| `GET`    | `/recipes`      | List and search Recipes, sorted by name. Criteria: `vegetarian`, `servings` (exact, 1–100), `includeIngredient` / `excludeIngredient` (repeatable), `instructions`. `page` (from 0) and `size` (1–100, default 20). |
 | `POST`   | `/recipes`      | Add a Recipe. `201` with `Location` and `ETag`; `409` if the name is taken (ignoring case). |
 | `GET`    | `/recipes/{id}` | Fetch a Recipe. `200` with `ETag`, or `404`.                                                |
 | `PUT`    | `/recipes/{id}` | Replace a Recipe whole. `200` with the new `ETag`; `404`, `409` or `412`.                   |
@@ -70,7 +71,9 @@ curl -i localhost:8080/recipes -H 'Content-Type: application/json' -d '{
 Search criteria combine with AND. Ingredient terms match part of an Ingredient's name, ignoring
 case, so `includeIngredient=potato` finds Recipes with "Baby Potatoes" and `excludeIngredient=salmon`
 leaves out Recipes with "smoked salmon". Every included term must be present. Repeat a parameter for
-several terms; a comma is part of a term, and `%`, `_` and `\` are literal.
+several terms; a comma is part of a term, and `%`, `_` and `\` are literal. `instructions=oven`
+works the same way on the Instructions text, matching "Preheat the OVEN" and "an ovenproof dish";
+it takes 3 to 200 characters.
 
 `PUT` and `DELETE` accept an optional `If-Match` header with the `ETag` last seen. If the Recipe has
 changed since, the request fails with `412` instead of overwriting or removing someone else's change.

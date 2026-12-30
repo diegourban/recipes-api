@@ -69,6 +69,16 @@ paths:
               minLength: 1
               maxLength: 100
           example: [salmon]
+        - name: instructions
+          in: query
+          description: |
+            Only Recipes whose Instructions contain this text, ignoring case. 3 to 200 characters, not
+            counting surrounding spaces. `%`, `_` and `\` match literally.
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 200
+          example: oven
         - name: page
           in: query
           description: Zero-based page number.
