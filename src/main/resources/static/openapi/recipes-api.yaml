@@ -7,12 +7,156 @@ info:
     vegetarian, servings, included or excluded ingredients, and text in the instructions.
 
     All errors are returned as RFC 9457 Problem Details (`application/problem+json`).
+
+    Text fields are trimmed before validation and storage. Every invalid field is reported together
+    in the `errors` extension of a 400 response.
 servers:
   - url: http://localhost:8080
     description: Local
-paths: {}
+tags:
+  - name: Recipes
+    description: The shared collection of Recipes.
+paths:
+  /recipes:
+    post:
+      tags: [Recipes]
+      operationId: createRecipe
+      summary: Add a Recipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeRequest'
+      responses:
+        '201':
+          description: The Recipe was added.
+          headers:
+            Location:
+              description: URL of the new Recipe.
+              schema:
+                type: string
+                format: uri
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /recipes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RecipeId'
+    get:
+      tags: [Recipes]
+      operationId: getRecipe
+      summary: Fetch a Recipe
+      responses:
+        '200':
+          description: The Recipe.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
+  parameters:
+    RecipeId:
+      name: id
+      in: path
+      required: true
+      description: The Recipe's id.
+      schema:
+        type: string
+        format: uuid
+  headers:
+    ETag:
+      description: Current version of the Recipe, for conditional requests.
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: The request is malformed or breaks a validation rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: No Recipe has this id.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
+    RecipeRequest:
+      type: object
+      description: What an author provides when adding or replacing a Recipe.
+      required: [name, vegetarian, servings, ingredients, instructions]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Potato leek soup
+        vegetarian:
+          type: boolean
+          description: Declared by the author; not derived from the ingredients.
+          example: true
+        servings:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: Number of people the Recipe is written for.
+          example: 4
+        ingredients:
+          type: array
+          minItems: 1
+          maxItems: 100
+          description: In order. Names are unique within the Recipe, ignoring case.
+          items:
+            $ref: '#/components/schemas/Ingredient'
+        instructions:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          example: Sweat the leek, add potatoes and stock, simmer and blend.
+    Recipe:
+      allOf:
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+        - $ref: '#/components/schemas/RecipeRequest'
+    Ingredient:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: potatoes
+        quantity:
+          type: string
+          maxLength: 50
+          description: Free text, never interpreted. Omitted when absent.
+          example: 500 g
     Problem:
       type: object
       description: RFC 9457 Problem Details.
@@ -20,7 +164,7 @@ components:
         type:
           type: string
           format: uri
-          description: URI reference identifying the problem type.
+          description: URI reference identifying the problem type. Omitted when `about:blank`.
           default: about:blank
         title:
           type: string
@@ -36,3 +180,19 @@ components:
           type: string
           format: uri
           description: URI reference identifying this occurrence.
+        errors:
+          type: array
+          description: Present on validation failures; one entry per invalid field.
+          items:
+            $ref: '#/components/schemas/FieldError'
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          description: Path to the invalid field, for example `ingredients[2].name`.
+          example: servings
+        message:
+          type: string
+          example: must be between 1 and 100

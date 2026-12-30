@@ -1,5 +1,7 @@
 package com.diegourban.recipes.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.alwaysTrue;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
@@ -14,6 +16,7 @@ import com.tngtech.archunit.lang.ArchRule;
     importOptions = ImportOption.DoNotIncludeTests.class)
 class HexagonalArchitectureTest {
 
+  private static final String CONFIG = "com.diegourban.recipes.config..";
   private static final String DOMAIN = "com.diegourban.recipes.domain..";
   private static final String APPLICATION = "com.diegourban.recipes.application..";
   private static final String WEB_ADAPTER = "com.diegourban.recipes.adapter.in.web..";
@@ -29,6 +32,8 @@ class HexagonalArchitectureTest {
           .applicationServices(APPLICATION)
           .adapter("web", WEB_ADAPTER)
           .adapter("persistence", PERSISTENCE_ADAPTER)
+          // Wiring sits outside the layers and may construct anything (ADR 0001).
+          .ignoreDependency(resideInAPackage(CONFIG), alwaysTrue())
           .withOptionalLayers(true);
 
   @ArchTest

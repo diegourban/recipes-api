@@ -1,0 +1,89 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0002-recipe-tables
+      author: recipes-api
+      comment: Recipes and their Ingredients. The bigint key stays internal; public_id is the API identity (ADR 0006).
+      changes:
+        - createSequence:
+            sequenceName: recipe_id_seq
+            startValue: 1
+            incrementBy: 50
+        - createTable:
+            tableName: recipe
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_recipe
+              - column:
+                  name: public_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_recipe_public_id
+              - column:
+                  name: name
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: vegetarian
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: servings
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: instructions
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: bigint
+                  constraints:
+                    nullable: false
+        - createTable:
+            tableName: ingredient
+            columns:
+              - column:
+                  name: recipe_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_ingredient_recipe
+                    references: recipe(id)
+                    deleteCascade: true
+              - column:
+                  name: position
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: varchar(50)
+        - addPrimaryKey:
+            tableName: ingredient
+            columnNames: recipe_id, position
+            constraintName: pk_ingredient
