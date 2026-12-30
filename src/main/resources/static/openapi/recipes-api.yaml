@@ -18,6 +18,39 @@ tags:
     description: The shared collection of Recipes.
 paths:
   /recipes:
+    get:
+      tags: [Recipes]
+      operationId: searchRecipes
+      summary: List Recipes
+      description: |
+        Recipes one page at a time, sorted by name ignoring case, then by id.
+      parameters:
+        - name: page
+          in: query
+          description: Zero-based page number.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          description: Recipes per page.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: One page of Recipes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
     post:
       tags: [Recipes]
       operationId: createRecipe
@@ -220,6 +253,29 @@ components:
               type: string
               format: date-time
         - $ref: '#/components/schemas/RecipeRequest'
+    RecipePage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recipe'
+        page:
+          type: integer
+          format: int32
+          description: Zero-based number of this page.
+        size:
+          type: integer
+          format: int32
+          description: Requested number of Recipes per page.
+        totalElements:
+          type: integer
+          format: int64
+          description: Number of Recipes across all pages.
+        totalPages:
+          type: integer
+          format: int32
     Ingredient:
       type: object
       required: [name]

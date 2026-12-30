@@ -30,6 +30,12 @@ public interface RecipeRepository {
   Optional<Recipe> findById(RecipeId id);
 
   /**
+   * The Recipes matching every criterion, sorted by name ignoring case and then by id, read from a
+   * single consistent snapshot.
+   */
+  Page<Recipe> search(RecipeSearchCriteria criteria, PageRequest pageRequest);
+
+  /**
    * Removes the Recipe and its Ingredients, provided it satisfies the precondition.
    *
    * @return whether a Recipe with this id existed

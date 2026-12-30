@@ -2,9 +2,12 @@ package com.diegourban.recipes.adapter.in.web;
 
 import com.diegourban.recipes.adapter.in.web.model.FieldErrorDto;
 import com.diegourban.recipes.application.DuplicateRecipeNameException;
+import com.diegourban.recipes.application.InvalidPageRequestException;
 import com.diegourban.recipes.application.RecipeNotFoundException;
 import com.diegourban.recipes.application.StaleRecipeException;
 import com.diegourban.recipes.domain.InvalidRecipeException;
+import com.diegourban.recipes.domain.Violation;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -36,14 +39,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler
   ProblemDetail handleInvalidRecipe(InvalidRecipeException exception) {
-    var problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST, "The recipe breaks one or more validation rules.");
+    return validationProblem(
+        "The recipe breaks one or more validation rules.", exception.violations());
+  }
+
+  @ExceptionHandler
+  ProblemDetail handleInvalidPageRequest(InvalidPageRequestException exception) {
+    return validationProblem("The paging parameters are out of range.", exception.violations());
+  }
+
+  private static ProblemDetail validationProblem(String detail, List<Violation> violations) {
+    var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     problem.setProperty(
-        "errors",
-        exception.violations().stream()
-            .map(v -> new FieldErrorDto(v.field(), v.message()))
-            .toList());
+        "errors", violations.stream().map(v -> new FieldErrorDto(v.field(), v.message())).toList());
     return problem;
   }
 }

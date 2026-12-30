@@ -2,7 +2,9 @@ package com.diegourban.recipes.adapter.in.web;
 
 import com.diegourban.recipes.adapter.in.web.model.IngredientDto;
 import com.diegourban.recipes.adapter.in.web.model.RecipeDto;
+import com.diegourban.recipes.adapter.in.web.model.RecipePageDto;
 import com.diegourban.recipes.adapter.in.web.model.RecipeRequestDto;
+import com.diegourban.recipes.application.Page;
 import com.diegourban.recipes.domain.Ingredient;
 import com.diegourban.recipes.domain.Recipe;
 import com.diegourban.recipes.domain.RecipeDetails;
@@ -47,6 +49,15 @@ final class RecipeWebMapper {
         .instructions(details.instructions())
         .createdAt(recipe.createdAt().atOffset(ZoneOffset.UTC))
         .updatedAt(recipe.updatedAt().atOffset(ZoneOffset.UTC));
+  }
+
+  static RecipePageDto toDto(Page<Recipe> page) {
+    return new RecipePageDto()
+        .content(page.content().stream().map(RecipeWebMapper::toDto).toList())
+        .page(page.page())
+        .size(page.size())
+        .totalElements(page.totalElements())
+        .totalPages(page.totalPages());
   }
 
   /** Strong ETag for the Recipe's current version. */

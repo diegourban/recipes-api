@@ -1,8 +1,11 @@
 package com.diegourban.recipes.adapter.out.persistence;
 
 import com.diegourban.recipes.application.DuplicateRecipeNameException;
+import com.diegourban.recipes.application.Page;
+import com.diegourban.recipes.application.PageRequest;
 import com.diegourban.recipes.application.RecipeNotFoundException;
 import com.diegourban.recipes.application.RecipeRepository;
+import com.diegourban.recipes.application.RecipeSearchCriteria;
 import com.diegourban.recipes.application.StaleRecipeException;
 import com.diegourban.recipes.application.VersionPrecondition;
 import com.diegourban.recipes.domain.Recipe;
@@ -12,6 +15,7 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -74,6 +78,24 @@ class JpaRecipeRepository implements RecipeRepository {
   @Transactional(readOnly = true)
   public Optional<Recipe> findById(RecipeId id) {
     return entities.findByPublicId(id.value()).map(RecipeEntityMapper::toDomain);
+  }
+
+  /**
+   * The count, the page and the page's Ingredients are separate queries. {@code REPEATABLE READ}
+   * makes them all read one snapshot, so a Recipe removed meanwhile can't show up without its
+   * Ingredients (which the domain would reject as invalid).
+   */
+  @Override
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public Page<Recipe> search(RecipeSearchCriteria criteria, PageRequest pageRequest) {
+    var result =
+        entities.findAll(
+            RecipeSpecifications.matching(criteria),
+            org.springframework.data.domain.PageRequest.of(pageRequest.page(), pageRequest.size()));
+    return new Page<>(
+        result.getContent().stream().map(RecipeEntityMapper::toDomain).toList(),
+        pageRequest,
+        result.getTotalElements());
   }
 
   @Override

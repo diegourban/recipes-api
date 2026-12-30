@@ -2,10 +2,14 @@ package com.diegourban.recipes.adapter.in.web;
 
 import com.diegourban.recipes.adapter.in.web.api.RecipesApi;
 import com.diegourban.recipes.adapter.in.web.model.RecipeDto;
+import com.diegourban.recipes.adapter.in.web.model.RecipePageDto;
 import com.diegourban.recipes.adapter.in.web.model.RecipeRequestDto;
 import com.diegourban.recipes.application.CreateRecipe;
 import com.diegourban.recipes.application.DeleteRecipe;
 import com.diegourban.recipes.application.GetRecipe;
+import com.diegourban.recipes.application.PageRequest;
+import com.diegourban.recipes.application.RecipeSearchCriteria;
+import com.diegourban.recipes.application.SearchRecipes;
 import com.diegourban.recipes.application.UpdateRecipe;
 import com.diegourban.recipes.domain.RecipeId;
 import java.util.UUID;
@@ -20,16 +24,25 @@ class RecipeController implements RecipesApi {
   private final GetRecipe getRecipe;
   private final UpdateRecipe updateRecipe;
   private final DeleteRecipe deleteRecipe;
+  private final SearchRecipes searchRecipes;
 
   RecipeController(
       CreateRecipe createRecipe,
       GetRecipe getRecipe,
       UpdateRecipe updateRecipe,
-      DeleteRecipe deleteRecipe) {
+      DeleteRecipe deleteRecipe,
+      SearchRecipes searchRecipes) {
     this.createRecipe = createRecipe;
     this.getRecipe = getRecipe;
     this.updateRecipe = updateRecipe;
     this.deleteRecipe = deleteRecipe;
+    this.searchRecipes = searchRecipes;
+  }
+
+  @Override
+  public ResponseEntity<RecipePageDto> searchRecipes(Integer page, Integer size) {
+    var result = searchRecipes.search(RecipeSearchCriteria.all(), new PageRequest(page, size));
+    return ResponseEntity.ok(RecipeWebMapper.toDto(result));
   }
 
   @Override
