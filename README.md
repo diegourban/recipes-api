@@ -4,8 +4,8 @@ A REST API for managing a shared collection of recipes: add, update, remove and 
 recipes, and search them by whether they are vegetarian, number of servings, included or excluded
 ingredients, and text in the instructions.
 
-> **Status:** in progress. Recipes can be added, fetched and removed; updating and searching are
-> coming next.
+> **Status:** in progress. Recipes can be added, fetched, replaced and removed; searching is coming
+> next.
 
 ## Prerequisites
 
@@ -49,11 +49,12 @@ plain console logs.
 
 ### Endpoints
 
-| Method | Path            | Purpose                                                       |
-|--------|-----------------|---------------------------------------------------------------|
-| `POST` | `/recipes`      | Add a Recipe. Returns `201` with `Location` and `ETag`, or `409` if the name is taken (ignoring case). |
-| `GET`  | `/recipes/{id}` | Fetch a Recipe. Returns `200` with `ETag`, or `404`.          |
-| `DELETE` | `/recipes/{id}` | Remove a Recipe and its Ingredients. Returns `204`, or `404`. |
+| Method   | Path            | Purpose                                                                                     |
+|----------|-----------------|---------------------------------------------------------------------------------------------|
+| `POST`   | `/recipes`      | Add a Recipe. `201` with `Location` and `ETag`; `409` if the name is taken (ignoring case). |
+| `GET`    | `/recipes/{id}` | Fetch a Recipe. `200` with `ETag`, or `404`.                                                |
+| `PUT`    | `/recipes/{id}` | Replace a Recipe whole. `200` with the new `ETag`; `404`, `409` or `412`.                   |
+| `DELETE` | `/recipes/{id}` | Remove a Recipe and its Ingredients. `204`, `404` or `412`.                                 |
 
 ```shell
 curl -i localhost:8080/recipes -H 'Content-Type: application/json' -d '{
@@ -64,6 +65,9 @@ curl -i localhost:8080/recipes -H 'Content-Type: application/json' -d '{
   "instructions": "Sweat the leek, add the potatoes and stock, simmer and blend."
 }'
 ```
+
+`PUT` and `DELETE` accept an optional `If-Match` header with the `ETag` last seen. If the Recipe has
+changed since, the request fails with `412` instead of overwriting or removing someone else's change.
 
 Text is trimmed before validation. Invalid requests get a `400` listing every invalid field in an
 `errors` extension.

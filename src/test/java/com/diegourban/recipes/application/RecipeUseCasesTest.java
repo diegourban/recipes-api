@@ -23,6 +23,15 @@ class RecipeUseCasesTest {
       new CreateRecipe(repository, Clock.fixed(NOW, ZoneOffset.UTC));
   private final GetRecipe getRecipe = new GetRecipe(repository);
   private final DeleteRecipe deleteRecipe = new DeleteRecipe(repository);
+  private final MutableClock clock = new MutableClock(NOW);
+  private final UpdateRecipe updateRecipe = new UpdateRecipe(repository, clock);
+  private static final RecipeDetails SOUP =
+      new RecipeDetails(
+          "Soup",
+          true,
+          2,
+          List.of(new Ingredient("leek", null), new Ingredient("potatoes", "300 g")),
+          "Blend.");
 
   @Test
   void anAddedRecipeCanBeFetchedById() {
@@ -50,7 +59,93 @@ class RecipeUseCasesTest {
   void aRemovedRecipeIsGone() {
     var created = createRecipe.create(STEW);
 
-    deleteRecipe.delete(created.id());
+    deleteRecipe.delete(created.id(), VersionPrecondition.none());
+
+    assertThatThrownBy(() -> getRecipe.get(created.id()))
+        .isInstanceOf(RecipeNotFoundException.class);
+  }
+
+  @Test
+  void aRecipeIsReplacedWholeAndStampedWithTheUpdateTime() {
+    var created = createRecipe.create(STEW);
+    clock.advanceSeconds(60);
+
+    var replaced = updateRecipe.update(created.id(), SOUP, VersionPrecondition.none());
+
+    assertThat(replaced.id()).isEqualTo(created.id());
+    assertThat(replaced.details()).isEqualTo(SOUP);
+    assertThat(replaced.createdAt()).isEqualTo(NOW);
+    assertThat(replaced.updatedAt()).isEqualTo(NOW.plusSeconds(60));
+    assertThat(replaced.version()).isGreaterThan(created.version());
+    assertThat(getRecipe.get(created.id())).isEqualTo(replaced);
+  }
+
+  @Test
+  void replacingWithTheVersionLastSeenSucceeds() {
+    var created = createRecipe.create(STEW);
+
+    var replaced =
+        updateRecipe.update(
+            created.id(), SOUP, VersionPrecondition.anyOf(List.of(created.version())));
+
+    assertThat(replaced.details()).isEqualTo(SOUP);
+  }
+
+  @Test
+  void replacingWithAStaleVersionFails() {
+    var created = createRecipe.create(STEW);
+    updateRecipe.update(created.id(), SOUP, VersionPrecondition.none());
+
+    assertThatThrownBy(() ->
+            updateRecipe.update(
+                created.id(), STEW, VersionPrecondition.anyOf(List.of(created.version()))))
+        .isInstanceOf(StaleRecipeException.class);
+  }
+
+  @Test
+  void replacingAnUnknownRecipeIsNotFoundEvenWithAPrecondition() {
+    assertThatThrownBy(() ->
+            updateRecipe.update(RecipeId.generate(), SOUP, VersionPrecondition.anyOf(List.of(0L))))
+        .isInstanceOf(RecipeNotFoundException.class);
+  }
+
+  @Test
+  void aRecipeCannotBeRenamedToAnotherRecipesName() {
+    createRecipe.create(SOUP);
+    var stew = createRecipe.create(STEW);
+    var renamed = new RecipeDetails(" soup ", false, 4, STEW.ingredients(), "Simmer.");
+
+    assertThatThrownBy(() -> updateRecipe.update(stew.id(), renamed, VersionPrecondition.none()))
+        .isInstanceOf(DuplicateRecipeNameException.class);
+  }
+
+  @Test
+  void aRecipeMayKeepItsOwnNameInAnyCase() {
+    var stew = createRecipe.create(STEW);
+    var recased = new RecipeDetails("STEW", false, 6, STEW.ingredients(), "Simmer longer.");
+
+    var replaced = updateRecipe.update(stew.id(), recased, VersionPrecondition.none());
+
+    assertThat(replaced.details().name()).isEqualTo("STEW");
+  }
+
+  @Test
+  void removingWithAStaleVersionFailsAndKeepsTheRecipe() {
+    var created = createRecipe.create(STEW);
+    updateRecipe.update(created.id(), SOUP, VersionPrecondition.none());
+
+    assertThatThrownBy(() ->
+            deleteRecipe.delete(
+                created.id(), VersionPrecondition.anyOf(List.of(created.version()))))
+        .isInstanceOf(StaleRecipeException.class);
+    assertThat(getRecipe.get(created.id()).details()).isEqualTo(SOUP);
+  }
+
+  @Test
+  void removingWithTheCurrentVersionSucceeds() {
+    var created = createRecipe.create(STEW);
+
+    deleteRecipe.delete(created.id(), VersionPrecondition.anyOf(List.of(created.version())));
 
     assertThatThrownBy(() -> getRecipe.get(created.id()))
         .isInstanceOf(RecipeNotFoundException.class);
@@ -60,7 +155,7 @@ class RecipeUseCasesTest {
   void removingAnUnknownRecipeFails() {
     var unknown = RecipeId.generate();
 
-    assertThatThrownBy(() -> deleteRecipe.delete(unknown))
+    assertThatThrownBy(() -> deleteRecipe.delete(unknown, VersionPrecondition.anyOf(List.of(0L))))
         .isInstanceOf(RecipeNotFoundException.class)
         .hasMessageContaining(unknown.toString());
   }
@@ -68,7 +163,7 @@ class RecipeUseCasesTest {
   @Test
   void aRemovedRecipeFreesItsName() {
     var created = createRecipe.create(STEW);
-    deleteRecipe.delete(created.id());
+    deleteRecipe.delete(created.id(), VersionPrecondition.none());
 
     var recreated = createRecipe.create(STEW);
 

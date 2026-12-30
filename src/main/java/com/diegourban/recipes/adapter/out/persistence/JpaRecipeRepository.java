@@ -1,12 +1,16 @@
 package com.diegourban.recipes.adapter.out.persistence;
 
 import com.diegourban.recipes.application.DuplicateRecipeNameException;
+import com.diegourban.recipes.application.RecipeNotFoundException;
 import com.diegourban.recipes.application.RecipeRepository;
+import com.diegourban.recipes.application.StaleRecipeException;
+import com.diegourban.recipes.application.VersionPrecondition;
 import com.diegourban.recipes.domain.Recipe;
 import com.diegourban.recipes.domain.RecipeId;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,10 +35,34 @@ class JpaRecipeRepository implements RecipeRepository {
   public Recipe add(Recipe recipe) {
     var entity = new RecipeEntity(recipe.id().value());
     RecipeEntityMapper.copyInto(entity, recipe);
+    return store(entity, recipe);
+  }
+
+  @Override
+  @Transactional
+  public Recipe update(Recipe recipe) {
+    var entity =
+        entities
+            .findByPublicId(recipe.id().value())
+            .orElseThrow(() -> new RecipeNotFoundException(recipe.id()));
+    // The use case read the Recipe in an earlier transaction; another write may have landed since.
+    if (entity.version() != recipe.version()) {
+      throw new StaleRecipeException(recipe.id());
+    }
+    RecipeEntityMapper.copyInto(entity, recipe);
+    try {
+      return store(entity, recipe);
+    } catch (ObjectOptimisticLockingFailureException e) {
+      // Another write committed between loading the Recipe and saving it.
+      throw new StaleRecipeException(recipe.id());
+    }
+  }
+
+  private Recipe store(RecipeEntity entity, Recipe recipe) {
     try {
       return RecipeEntityMapper.toDomain(entities.saveAndFlush(entity));
     } catch (DataIntegrityViolationException e) {
-      // A concurrent add took the name between the use case's check and this insert.
+      // A concurrent write took the name between the use case's check and this one.
       if (violates(e, UNIQUE_NAME_CONSTRAINT)) {
         throw new DuplicateRecipeNameException(recipe.details().name());
       }
@@ -50,10 +78,19 @@ class JpaRecipeRepository implements RecipeRepository {
 
   @Override
   @Transactional
-  public boolean remove(RecipeId id) {
-    var entity = entities.findByPublicId(id.value());
-    entity.ifPresent(entities::delete);
-    return entity.isPresent();
+  public boolean remove(RecipeId id, VersionPrecondition precondition) {
+    var publicId = id.value();
+    if (precondition.isUnconditional()) {
+      return entities.deleteByPublicId(publicId) > 0;
+    }
+    var versions = precondition.versions();
+    if (!versions.isEmpty() && entities.deleteByPublicIdAndVersionIn(publicId, versions) > 0) {
+      return true;
+    }
+    if (entities.existsByPublicId(publicId)) {
+      throw new StaleRecipeException(id);
+    }
+    return false;
   }
 
   @Override

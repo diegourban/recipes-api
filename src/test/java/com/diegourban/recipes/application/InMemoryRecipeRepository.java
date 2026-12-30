@@ -3,7 +3,6 @@ package com.diegourban.recipes.application;
 import com.diegourban.recipes.domain.Recipe;
 import com.diegourban.recipes.domain.RecipeId;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,14 +23,34 @@ class InMemoryRecipeRepository implements RecipeRepository {
   }
 
   @Override
-  public boolean existsWithName(String name) {
-    return recipes.values().stream()
-        .anyMatch(r -> lowerCase(r.details().name()).equals(lowerCase(name)));
+  public Recipe update(Recipe recipe) {
+    var stored = recipes.get(recipe.id());
+    if (stored == null) {
+      throw new RecipeNotFoundException(recipe.id());
+    }
+    if (stored.version() != recipe.version()) {
+      throw new StaleRecipeException(recipe.id());
+    }
+    var nameTakenByAnother =
+        recipes.values().stream()
+            .anyMatch(r -> !r.id().equals(recipe.id()) && r.isNamed(recipe.details().name()));
+    if (nameTakenByAnother) {
+      throw new DuplicateRecipeNameException(recipe.details().name());
+    }
+    var next =
+        new Recipe(
+            recipe.id(),
+            recipe.details(),
+            recipe.createdAt(),
+            recipe.updatedAt(),
+            recipe.version() + 1);
+    recipes.put(next.id(), next);
+    return next;
   }
 
-  /** Same folding as PostgreSQL's {@code lower()}, which the real adapter relies on. */
-  private static String lowerCase(String name) {
-    return name.toLowerCase(Locale.ROOT);
+  @Override
+  public boolean existsWithName(String name) {
+    return recipes.values().stream().anyMatch(r -> r.isNamed(name));
   }
 
   @Override
@@ -40,7 +59,15 @@ class InMemoryRecipeRepository implements RecipeRepository {
   }
 
   @Override
-  public boolean remove(RecipeId id) {
-    return recipes.remove(id) != null;
+  public boolean remove(RecipeId id, VersionPrecondition precondition) {
+    var stored = recipes.get(id);
+    if (stored == null) {
+      return false;
+    }
+    if (!precondition.isSatisfiedBy(stored.version())) {
+      throw new StaleRecipeException(id);
+    }
+    recipes.remove(id);
+    return true;
   }
 }
