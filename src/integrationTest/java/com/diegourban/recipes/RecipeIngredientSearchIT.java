@@ -28,6 +28,7 @@ class RecipeIngredientSearchIT {
     add("Odd names", true, "a_b", "back\\slash");
     add("Other odd names", true, "axb", "backslash");
     add("Seasoned stew", false, 6, "salt, to taste", "beef");
+    add("Oxtail stew", false, "oxtail", "red wine");
   }
 
   @Test
@@ -57,6 +58,13 @@ class RecipeIngredientSearchIT {
     expectNames(uri().queryParam("includeIngredient", "50%"), "Chocolate mousse");
     expectNames(uri().queryParam("includeIngredient", "a_b"), "Odd names");
     expectNames(uri().queryParam("includeIngredient", "k\\s"), "Odd names");
+  }
+
+  /** One- and two-character terms are valid; they just can't use the search index. */
+  @Test
+  void veryShortTermsStillMatch() {
+    expectNames(uri().queryParam("includeIngredient", "ox"), "Oxtail stew");
+    expectNames(uri().queryParam("includeIngredient", "x"), "Other odd names", "Oxtail stew");
   }
 
   @Test
