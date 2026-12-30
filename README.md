@@ -4,8 +4,8 @@ A REST API for managing a shared collection of recipes: add, update, remove and 
 recipes, and search them by whether they are vegetarian, number of servings, included or excluded
 ingredients, and text in the instructions.
 
-> **Status:** project skeleton. The build, persistence, API contract pipeline, tests, operational
-> endpoints and container image are in place. The recipe endpoints are not implemented yet.
+> **Status:** in progress. Recipes can be added and fetched; updating, removing and searching are
+> coming next.
 
 ## Prerequisites
 
@@ -46,6 +46,26 @@ plain console logs.
 - Swagger UI: <http://localhost:8080/swagger-ui/index.html>
 - OpenAPI contract: <http://localhost:8080/openapi/recipes-api.yaml> (source in
   `src/main/resources/static/openapi/recipes-api.yaml`)
+
+### Endpoints
+
+| Method | Path            | Purpose                                                       |
+|--------|-----------------|---------------------------------------------------------------|
+| `POST` | `/recipes`      | Add a Recipe. Returns `201` with `Location` and `ETag`.       |
+| `GET`  | `/recipes/{id}` | Fetch a Recipe. Returns `200` with `ETag`, or `404`.          |
+
+```shell
+curl -i localhost:8080/recipes -H 'Content-Type: application/json' -d '{
+  "name": "Potato leek soup",
+  "vegetarian": true,
+  "servings": 4,
+  "ingredients": [{"name": "potatoes", "quantity": "500 g"}, {"name": "leek"}],
+  "instructions": "Sweat the leek, add the potatoes and stock, simmer and blend."
+}'
+```
+
+Text is trimmed before validation. Invalid requests get a `400` listing every invalid field in an
+`errors` extension.
 
 The API is **contract-first**: the OpenAPI document is written by hand and the Spring interfaces are
 generated from it at build time. All errors use RFC 9457 Problem Details (`application/problem+json`).

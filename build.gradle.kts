@@ -33,13 +33,15 @@ openApiGenerate {
     outputDir = openApiOutput
     apiPackage = "com.diegourban.recipes.adapter.in.web.api"
     modelPackage = "com.diegourban.recipes.adapter.in.web.model"
+    modelNameSuffix = "Dto"
     // RFC 9457 errors use Spring's native ProblemDetail instead of a generated duplicate.
     schemaMappings = mapOf("Problem" to "org.springframework.http.ProblemDetail")
     configOptions = mapOf(
         "interfaceOnly" to "true",
         "skipDefaultInterface" to "true",
         "useTags" to "true",
-        "useBeanValidation" to "true",
+        // The domain is the single place limits are enforced, after trimming; the contract documents them.
+        "useBeanValidation" to "false",
         "useSpringBoot4" to "true",
         "useSpringBoot3" to "false",
         "useJackson3" to "true",
@@ -47,7 +49,8 @@ openApiGenerate {
         "annotationLibrary" to "none",
         // jackson-databind-nullable is built against a newer Jackson 3 than Spring Boot manages.
         "openApiNullable" to "false",
-        "generateJsonIncludeAnnotations" to "false",
+        // Optional fields that are absent are omitted from responses, as the contract says.
+        "generateJsonIncludeAnnotations" to "true",
         "generateJsonSetterNullsAnnotations" to "false",
     )
 }
@@ -66,7 +69,6 @@ tasks.compileJava {
 
 dependencies {
     implementation(libs.spring.boot.starter.webmvc)
-    implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.spring.boot.starter.liquibase)
     implementation(libs.spring.boot.starter.actuator)

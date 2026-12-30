@@ -1,0 +1,45 @@
+package com.diegourban.recipes.adapter.in.web;
+
+import com.diegourban.recipes.adapter.in.web.api.RecipesApi;
+import com.diegourban.recipes.adapter.in.web.model.RecipeDto;
+import com.diegourban.recipes.adapter.in.web.model.RecipeRequestDto;
+import com.diegourban.recipes.application.CreateRecipe;
+import com.diegourban.recipes.application.GetRecipe;
+import com.diegourban.recipes.domain.RecipeId;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+@RestController
+class RecipeController implements RecipesApi {
+
+  private final CreateRecipe createRecipe;
+  private final GetRecipe getRecipe;
+
+  RecipeController(CreateRecipe createRecipe, GetRecipe getRecipe) {
+    this.createRecipe = createRecipe;
+    this.getRecipe = getRecipe;
+  }
+
+  @Override
+  public ResponseEntity<RecipeDto> createRecipe(RecipeRequestDto request) {
+    var recipe = createRecipe.create(RecipeWebMapper.toDetails(request));
+    var location =
+        ServletUriComponentsBuilder.fromCurrentRequest()
+            .path("/{id}")
+            .buildAndExpand(recipe.id())
+            .toUri();
+    return ResponseEntity.created(location)
+        .eTag(RecipeWebMapper.etag(recipe))
+        .body(RecipeWebMapper.toDto(recipe));
+  }
+
+  @Override
+  public ResponseEntity<RecipeDto> getRecipe(UUID id) {
+    var recipe = getRecipe.get(new RecipeId(id));
+    return ResponseEntity.ok()
+        .eTag(RecipeWebMapper.etag(recipe))
+        .body(RecipeWebMapper.toDto(recipe));
+  }
+}
