@@ -45,6 +45,8 @@ paths:
                 $ref: '#/components/schemas/Recipe'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /recipes/{id}:
     parameters:
       - $ref: '#/components/parameters/RecipeId'
@@ -88,6 +90,12 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Another Recipe already has this name, ignoring case.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     NotFound:
       description: No Recipe has this id.
       content:
@@ -104,6 +112,7 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+          description: Unique in the collection, ignoring case.
           example: Potato leek soup
         vegetarian:
           type: boolean

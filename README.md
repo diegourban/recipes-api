@@ -51,7 +51,7 @@ plain console logs.
 
 | Method | Path            | Purpose                                                       |
 |--------|-----------------|---------------------------------------------------------------|
-| `POST` | `/recipes`      | Add a Recipe. Returns `201` with `Location` and `ETag`.       |
+| `POST` | `/recipes`      | Add a Recipe. Returns `201` with `Location` and `ETag`, or `409` if the name is taken (ignoring case). |
 | `GET`  | `/recipes/{id}` | Fetch a Recipe. Returns `200` with `ETag`, or `404`.          |
 
 ```shell
